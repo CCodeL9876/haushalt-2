@@ -19,6 +19,7 @@ import { refreshCalendars } from './calendars.js';
 import { refreshReminder } from './reminder.js';
 import { cleanup } from './cleanup.js';
 import { setupSwipe } from './swipe.js';
+import { setupSlide } from './slide.js';
 import { quickAdd } from './quickadd.js';
 import { scheduleAlarmSync } from './alarms.js';
 import { AccessError } from './remote.js';
@@ -161,6 +162,7 @@ boot(() => {
   route();
   cleanup(); // Erledigtes und Abgerechnetes nach der Frist löschen (js/cleanup.js)
   setupSwipe(root);
+  setupSlide(root);
   if (session.mode !== 'shared') return;
   // Push-Abo dieses Geräts in Supabase auffrischen (js/push.js), danach die Morgen-Erinnerung (js/reminder.js) –
   // nach einem neuen Zugangscode sind beide in Supabase gelöscht und werden so wieder hinterlegt

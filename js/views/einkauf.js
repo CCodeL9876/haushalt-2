@@ -415,7 +415,11 @@ export default {
           </div>
           <button type="button" class="btn btn-ghost btn-sm" data-action="terms">${icon('settings', 'icon-sm')} Begriffe</button>
         </div>
-        <button type="button" class="mode-start" data-action="shopModeOn">${icon('cart', 'icon-sm')} Im Laden? Einkaufsmodus starten</button>
+        <div class="slide" data-slide>
+          <span class="slide-label">Im Laden? Zum Starten schieben</span>
+          <button type="button" class="slide-knob" data-slide-knob aria-label="Einkaufsmodus starten">${icon('cart')}</button>
+          <button type="button" data-action="shopModeOn" data-slide-done hidden tabindex="-1"></button>
+        </div>
         ${openHtml}`
         : `<div class="empty"><strong>Alles eingekauft</strong>Neue Artikel oben eintragen.
           <p><button type="button" class="btn btn-ghost btn-sm" data-action="terms">${icon('settings', 'icon-sm')} Einkaufsbegriffe verwalten</button></p></div>`}

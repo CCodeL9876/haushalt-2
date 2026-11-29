@@ -854,10 +854,6 @@ button.plan-sum.total-toggle { float: right; }
 :root[data-shopmode][data-view="einkauf"] .topbar,
 :root[data-shopmode][data-view="einkauf"] .tabbar { display: none; }
 :root[data-shopmode][data-view="einkauf"] .view { padding-top: calc(var(--safe-top) + 14px); }
-.mode-start {
-  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 0 0 4px;
-  border: 0; border-radius: 999px; background: var(--go); color: var(--on-go); font-weight: 750; font-size: var(--fs-base);
-}
 .mode-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .mode-head strong { display: flex; align-items: center; gap: 8px; font-size: var(--fs-base); opacity: 0.8; }
 .mode-done { min-height: 42px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: var(--fs-base); }
@@ -1477,3 +1473,32 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .hero-swipe:not([data-n="1"]) > .tile { flex-basis: calc(100% - 30px); }
 .hb-eyebrow { display: flex; align-items: center; gap: 8px; }
 .hb-count { margin-left: auto; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--on-hero) 14%, transparent); color: var(--on-hero); font-size: var(--fs-2xs); letter-spacing: 0.02em; text-transform: none; }
+
+/* Einkaufsmodus: «Zum Starten schieben» (js/slide.js) – Knopf nach rechts ziehen wie «Ausschalten» am iPhone */
+.slide {
+  --dx: 0px; --p: 0;
+  position: relative; height: 60px; padding: 5px; margin: 0 0 4px; border-radius: 999px; overflow: hidden;
+  background: var(--hero); color: var(--on-hero); -webkit-user-select: none; user-select: none;
+}
+.slide::before {
+  content: ''; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50px + var(--dx)); border-radius: 999px;
+  background: color-mix(in srgb, var(--go) 30%, transparent); transition: width 0.25s ease;
+}
+.slide-label {
+  position: absolute; inset: 0; display: grid; place-items: center; padding-left: 52px; pointer-events: none;
+  font-weight: 750; font-size: var(--fs-base); opacity: calc(1 - var(--p) * 1.6);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--on-hero) 55%, transparent) 0 35%, var(--on-hero) 50%, color-mix(in srgb, var(--on-hero) 55%, transparent) 65% 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: slide-shimmer 2.6s linear infinite;
+}
+@keyframes slide-shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+.slide-knob {
+  position: relative; z-index: 1; width: 50px; height: 50px; border: 0; border-radius: 50%; display: grid; place-items: center;
+  background: var(--go); color: var(--on-go); transform: translateX(var(--dx)); transition: transform 0.25s ease;
+  touch-action: none; cursor: grab; box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.35);
+}
+.slide.is-dragging .slide-knob, .slide.is-dragging::before { transition: none; }
+.slide.is-dragging .slide-knob { cursor: grabbing; }
+.slide.is-hint .slide-knob { animation: slide-nudge 0.6s ease; }
+@keyframes slide-nudge { 30% { transform: translateX(26px); } 60% { transform: translateX(0); } 80% { transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { .slide-label { animation: none; } .slide.is-hint .slide-knob { animation: none; } }
