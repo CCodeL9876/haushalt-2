@@ -1466,3 +1466,14 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .docs-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
 .doc-tile { display: flex; flex-direction: column; gap: 6px; min-height: 88px; padding: 12px 14px; border-radius: 20px; background: color-mix(in srgb, var(--card) 55%, transparent); color: var(--muted); font-size: var(--fs-sm); font-weight: 650; }
 .doc-tile .icon-sm { color: var(--text); }
+
+/* «Jetzt wichtig»: mehrere grosse Karten seitlich wischbar, die nächste schaut am Rand hervor */
+.hero-swipe {
+  grid-column: 1 / -1; display: flex; gap: 10px; margin: 0 -16px; padding: 0 16px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.hero-swipe::-webkit-scrollbar { display: none; }
+.hero-swipe > .tile { flex: 0 0 100%; scroll-snap-align: start; }
+.hero-swipe:not([data-n="1"]) > .tile { flex-basis: calc(100% - 30px); }
+.hb-eyebrow { display: flex; align-items: center; gap: 8px; }
+.hb-count { margin-left: auto; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--on-hero) 14%, transparent); color: var(--on-hero); font-size: var(--fs-2xs); letter-spacing: 0.02em; text-transform: none; }

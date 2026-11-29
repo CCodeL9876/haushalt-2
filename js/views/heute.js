@@ -421,8 +421,8 @@ function agenda() {
   return list.sort((a, b) => a.rank - b.rank);
 }
 
-const heroHtml = (c) => `<div class="tile wide tile-hero hero-b">
-  <span class="hb-eyebrow">${esc(c.hero.eyebrow)}</span>
+const heroHtml = (c, i = 0, n = 1) => `<div class="tile wide tile-hero hero-b"${n > 1 ? ` aria-label="${i + 1} von ${n}"` : ''}>
+  <span class="hb-eyebrow">${esc(c.hero.eyebrow)}${n > 1 ? `<span class="hb-count">${i + 1} von ${n}</span>` : ''}</span>
   <div class="hb-title">${esc(c.hero.title)}</div>
   ${c.hero.note ? `<div class="hb-sub">${esc(c.hero.note)}</div>` : ''}
   ${c.hero.buttons.length ? `<div class="tile-acts">${c.hero.buttons.join('')}</div>` : ''}
@@ -497,11 +497,12 @@ export default {
   render() {
     const now = new Date();
     const fmt = (o) => new Intl.DateTimeFormat('de-CH', o).format(now);
-    // Die grosse Karte ist der erste Kandidat mit Knöpfen; Zeilen ohne (z. B. «Noch kein Menü geplant») stehen darunter
+    // Alles mit Knöpfen wird eine grosse Karte (bei mehreren seitlich wischbar, wichtigste zuerst); Hinweise ohne
+    // Knöpfe (z. B. «Noch kein Menü geplant») stehen darunter unter «Als Nächstes»
     const all = agenda();
-    const hero = all.find((c) => c.hero);
-    const next = all.filter((c) => c !== hero).slice(0, 3);
-    const items = hero ? [hero, ...next] : [];
+    const heroes = all.filter((c) => c.hero);
+    const next = all.filter((c) => !c.hero).slice(0, 3);
+    const items = [...heroes, ...next];
     const chips = tomorrowChips();
     // Kachelfarben reihum (tile-auto → tile-1/2/3) in der Reihenfolge, in der die Kacheln heute erscheinen – so
     // haben zwei Kacheln nacheinander nie dieselbe Farbe, auch wenn einzelne fehlen
@@ -515,7 +516,7 @@ export default {
       <p class="heute-greet">${esc(greeting())}</p>
       <div class="bento">
         ${parmesanTile()}
-        ${hero ? heroHtml(hero) : ''}
+        ${heroes.length ? `<div class="hero-swipe" data-n="${heroes.length}" data-keep-scroll="hero" aria-label="Jetzt wichtig">${heroes.map((c, i) => heroHtml(c, i, heroes.length)).join('')}</div>` : ''}
         ${next.length ? `<section class="na-list" aria-label="Als Nächstes"><h3 class="na-h">Als Nächstes</h3><div class="na-tiles" data-n="${next.length}" data-keep-scroll="next">${next.map(nextTileHtml).join('')}</div></section>` : ''}
         ${chips.length ? `<section class="na-list" aria-label="Morgen"><h3 class="na-h">Morgen</h3><div class="na-chips">${chips.map((c) => `<span class="na-chip ${c.tone || ''}">${esc(c.text)}</span>`).join('')}</div></section>` : ''}
         ${wasteTile()}
