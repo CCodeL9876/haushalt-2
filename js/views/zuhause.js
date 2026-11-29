@@ -14,6 +14,7 @@ import { dayLabel, nextPickups, openWaste } from '../waste.js';
 const KINDS = {
   lamp: { label: 'Lampe', img: 'assets/devices/lampe.png' },
   light: { label: 'Licht / Lichterkette', icon: 'bulb' },
+  neon: { label: 'Neonlicht (pink)', img: 'assets/devices/neon.png' },
   coffee: { label: 'Kaffeemaschine', img: 'assets/devices/kaffee.png' },
   vacuum: { label: 'Saugroboter', img: 'assets/devices/sauger.png', start: true },
   plug: { label: 'Steckdose', icon: 'power' },
