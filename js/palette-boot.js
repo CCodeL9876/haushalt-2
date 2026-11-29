@@ -1,8 +1,6 @@
-// Farbdesign dieses Geräts setzen, bevor die Seite gezeichnet wird (kein Aufflackern der Standardfarben).
-// Gewählt wird unter App-Einstellungen → Farbdesign (js/views/einstellungen.js); gilt nur für dieses Gerät.
+// Hell/Dunkel und App-Symbol dieses Geräts setzen, bevor die Seite gezeichnet wird (kein Aufflackern).
+// Gewählt wird unter App-Einstellungen (js/views/einstellungen.js); gilt nur für dieses Gerät.
 try {
-  var palette = localStorage.getItem('haushalt.palette');
-  if (palette && palette !== 'creme') document.documentElement.setAttribute('data-palette', palette);
   // Hell/Dunkel: „light“ oder „dark“ erzwingt es unabhängig vom iPhone; ohne Eintrag folgt die App dem iPhone
   var theme = localStorage.getItem('haushalt.theme');
   if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
@@ -25,9 +23,7 @@ function haushaltAppIcon(id) {
 // Auch von js/views/einstellungen.js aufgerufen.
 function haushaltStatusBar() {
   var forced = document.documentElement.getAttribute('data-theme');
-  // Design „Glas“ ist immer dunkel (css/glas.css)
-  var dark = document.documentElement.getAttribute('data-palette') === 'glas'
-    || (forced ? forced === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var dark = forced ? forced === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
   var meta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
   if (meta) meta.content = dark ? 'black-translucent' : 'default';
 }

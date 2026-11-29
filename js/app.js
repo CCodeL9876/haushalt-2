@@ -24,14 +24,14 @@ import { scheduleAlarmSync } from './alarms.js';
 import { AccessError } from './remote.js';
 import { setupPullToRefresh } from './refresh.js';
 import heute from './views/heute.js';
-import einkauf from './views/einkauf.js';
-import todo from './views/todo.js';
+import listen from './views/listen.js';
 import essen from './views/essen.js';
 import geld from './views/geld.js';
+import zuhause from './views/zuhause.js';
 import { openSettings } from './views/einstellungen.js';
 
-// Reihenfolge der Tab-Leiste: Heute zuerst, Einkauf neben Essen. Start (und unbekannte Adressen) ist „Heute“.
-const VIEWS = [heute, todo, einkauf, essen, geld];
+// Reihenfolge der Tab-Leiste: Heute, Listen (Einkauf + ToDo), Essen, Geld, Zuhause. Start (und unbekannte Adressen) ist „Heute“.
+const VIEWS = [heute, listen, essen, geld, zuhause];
 const START = heute;
 
 const root = document.getElementById('view');
@@ -99,7 +99,7 @@ function route() {
   const changed = next !== current;
   current = next;
   // Bereich als Merkmal am <html>, z. B. für eigene Farben pro Bereich (css/styles.css, :root[data-view=…])
-  document.documentElement.dataset.view = current.id;
+  document.documentElement.dataset.view = current.viewKey || current.id;
   syncThemeColor();
   titleEl.textContent = current.title;
   document.title = `${current.title} · Haushalt`;

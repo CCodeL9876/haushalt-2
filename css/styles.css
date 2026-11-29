@@ -1,86 +1,87 @@
 /* Haushalt – fürs iPhone gebaut: grosse Tippflächen, Tab-Leiste unten, Fenster als Bottom-Sheet.
    Farben nur über die Variablen in :root, damit der dunkle Modus und spätere Stile einfach bleiben. */
 
-/* ---------- Farbschema für alle Bereiche: Creme, Oliv, Lavendel, Lila ----------
-   Oliv, Lavendel und Lila sind als Schrift auf Creme zu blass – sie dienen als Flächen mit dunkler Schrift;
-   für Schrift werden dunklere Töne derselben Farben verwendet (--accent-text, --tab-active, --section-text). */
+/* ---------- Farbschema «Zitrone & Tanne» ----------
+   Hell: zitronengelber Grund, cremefarbene Flächen, Tannengrün für Schrift und die wichtigsten Flächen, Flieder als
+   zweite Farbe, Leuchtgrün nur für «an», Hinzufügen und Erledigt. Dunkel: dieselbe Welt umgekehrt – tannengrüner Grund,
+   Zitronengelb als hervorgehobene Fläche. Kontraste geprüft: Schrift ≥ 4.5:1 auf Grund und Flächen. */
 :root {
-  --bg: #F1F2F3;             /* Hellgrau */
-  --card: #FFFFFF;
-  --chip: #E7E8EA;
-  --line: #E1E3E5;
-  --text: #212121;
-  --text-soft: #43474B;
-  --muted: #666B70;
-  --accent: #FCFD76;         /* Gelb: Hinzufügen, Speichern, erledigt */
-  --accent-hover: #F1F25A;
-  --accent-tint: #F3F4B8;
-  --accent-text: #3E3E7A;    /* dunkles Lavendel: als Schrift lesbar */
-  --on-accent: #212121;
-  --plus: #2C6E3F;           /* Guthaben in der Abrechnung */
-  --minus: #A63D2F;          /* Schulden in der Abrechnung */
-  --bar: #212121;
-  --bar-track: #E7E8EA;
-  /* Bausteine der einzelnen Bereiche */
-  --tab-active: #212121;
-  --check-border: #868C92;
-  --suggest-bg: #D7D7F4;     /* Lavendel */
-  --suggest-text: #212121;
-  --suggest-icon: #3E3E7A;
-  --seg-bg: #E7E8EA;
-  --seg-active-bg: #FFFFFF;
-  --seg-active-text: #212121;
-  --section-text: #5A5F64;
-  --section-dot: #C1D6D9;
-  --today-ring: #212121;
-  --today-pill-bg: #FCFD76;
-  --today-pill-text: #212121;
-  --mittag-bg: #ECECFA;
-  --mittag-label-bg: #D7D7F4;
-  --mittag-label-text: #212121;
-  --abend-bg: #E8EFF0;
-  --abend-label-bg: #C1D6D9;  /* Graublau */
-  --abend-label-text: #212121;
-  --week-btn-bg: #FCFD76;
-  --week-btn-text: #212121;
-  --idea-1: #FCFD76;         /* Farbstreifen der Menüideen-Karten, reihum */
-  --idea-2: #C1D6D9;
-  --idea-3: #D7D7F4;
-  --idea-4: #9AA7A9;
-  --tag-1-bg: #F3F4B8;       /* Stichworte, reihum */
-  --tag-2-bg: #C1D6D9;
-  --tag-3-bg: #D7D7F4;
-  --tag-4-bg: #E5EAE3;
-  --tag-text: #212121;
-  --tag-4-text: #212121;
-  --tile-1-bg: #C1D6D9;       /* Kacheln, reihum: Graublau, Lavendel, Gelb */
-  --tile-1-badge: #A6C2C6;
-  --tile-2-bg: #D7D7F4;
-  --tile-2-badge: #BEBEEB;
-  --tile-3-bg: #F3F4B8;
-  --tile-3-badge: #FCFD76;
-  --tile-text: #212121;
-  --tile-badge-text: #212121;
-  --stat-bar: #6F6FB8;       /* Balken der Statistik (Kontrast ≥ 3:1 auf --card) */
+  --bg: #F5E98A;             /* Zitrone */
+  --card: #FFFDF0;           /* Creme */
+  --chip: #EDE2A6;
+  --line: #E3D79A;
+  --text: #0F3D35;           /* Tanne */
+  --text-soft: #2D5A50;
+  --muted: #4F6B60;
+  --accent: #46D36B;         /* Leuchtgrün: Hinzufügen, Speichern, erledigt, «an» */
+  --accent-hover: #3BC25F;
+  --accent-tint: #D9F5DF;
+  --accent-text: #1B6E4B;    /* dunkles Grün: als Schrift lesbar */
+  --on-accent: #0F3D35;
+  --plus: #1B6E4B;
+  --minus: #B23A2A;
+  --bar: #0F3D35;
+  --bar-track: #EDE2A6;
+  --tab-active: #0F3D35;
+  --check-border: #0F3D35;
+  --suggest-bg: #CDBDF6;     /* Flieder */
+  --suggest-text: #0F3D35;
+  --suggest-icon: #0F3D35;
+  --seg-bg: #EADD7F;
+  --seg-active-bg: #0F3D35;
+  --seg-active-text: #FFFDF0;
+  --section-text: #0F3D35;
+  --section-dot: #46D36B;
+  --today-ring: #0F3D35;
+  --today-pill-bg: #0F3D35;
+  --today-pill-text: #FFFDF0;
+  --mittag-bg: #EFE8FC;
+  --mittag-label-bg: #CDBDF6;
+  --mittag-label-text: #0F3D35;
+  --abend-bg: #E2F3E4;
+  --abend-label-bg: #0F3D35;
+  --abend-label-text: #FFFDF0;
+  --week-btn-bg: #0F3D35;
+  --week-btn-text: #FFFDF0;
+  --idea-1: #46D36B;
+  --idea-2: #CDBDF6;
+  --idea-3: #0F3D35;
+  --idea-4: #E8C547;
+  --tag-1-bg: #F5E98A;
+  --tag-2-bg: #CDBDF6;
+  --tag-3-bg: #D9F5DF;
+  --tag-4-bg: #EDE2A6;
+  --tag-text: #0F3D35;
+  --tag-4-text: #0F3D35;
+  --tile-1-bg: #CDBDF6;      /* Kacheln, reihum: Flieder, Creme, Minze */
+  --tile-1-badge: #B6A2EE;
+  --tile-2-bg: #FFFDF0;
+  --tile-2-badge: #F5E98A;
+  --tile-3-bg: #D9F5DF;
+  --tile-3-badge: #46D36B;
+  --tile-text: #0F3D35;
+  --tile-badge-text: #0F3D35;
+  --stat-bar: #0F3D35;
 
   --radius-sm: 16px;
   --radius: 24px;
   --radius-lg: 32px;
-  --shadow: none;            /* Flächen heben sich über die Farbe ab */
-  --shadow-lg: 0 -10px 40px rgba(33, 33, 33, 0.18);
-  --font: 'Outfit', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --shadow: none;
+  --shadow-lg: 0 -10px 40px rgba(15, 61, 53, 0.22);
+  --font: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
 
   --tabbar-h: 62px;
   /* Platz, den die schwebende Tab-Leiste unten braucht (mindestens 12px Abstand zum Rand) */
   --tabbar-space: calc(var(--tabbar-h) + max(var(--safe-bottom), 12px));
-  /* Dunkle Fläche für Tab-Leiste und Hauptkacheln: dunkle Fassung der Akzentfarbe des Farbdesigns */
-  --hero: #212121;
-  --on-hero: #FFFFFF;
-  --go: #5144E3;             /* kräftiges Indigo (aus dem Lavendel): «Einkaufsmodus starten» */
-  --on-go: #FFFFFF;
-  --dock: color-mix(in srgb, #D7D7F4 70%, transparent);   /* schwebende Tab-Leiste */
-  --tab-on-bg: #212121;            /* aktiver Bereich in der Tab-Leiste */
-  --tab-on-text: #FFFFFF;
+  /* Tannengrüne Fläche für Tab-Leiste und die wichtigste Kachel */
+  --hero: #0F3D35;
+  --on-hero: #FFFDF0;
+  --go: #46D36B;             /* «Einkaufsmodus starten»: Leuchtgrün */
+  --on-go: #0F3D35;
+  --dock: #0F3D35;           /* Tab-Leiste */
+  --tab-text: #C9D8CF;
+  --tab-on-bg: #46D36B;      /* aktiver Bereich in der Tab-Leiste */
+  --tab-on-text: #0F3D35;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --kb: 0px;                 /* Höhe der Bildschirmtastatur, gesetzt in js/ui.js */
@@ -89,53 +90,55 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #17181A; --card: #232528; --chip: #2A2C30; --line: #33363A;
-    --text: #F1F2F3; --text-soft: #D0D3D6; --muted: #9A9FA5;
-    --accent: #FCFD76; --accent-hover: #EDEE5E; --accent-tint: #2E2F1F; --accent-text: #FCFD76; --on-accent: #212121;
-    --plus: #A9C97C; --minus: #F08B7C; --bar: #FCFD76; --bar-track: #2A2C30;
-    --tab-active: #FCFD76; --check-border: #848A90;
-    --suggest-bg: #2E2E4B; --suggest-text: #D7D7F4; --suggest-icon: #D7D7F4;
-    --seg-bg: #2A2C30; --seg-active-bg: #3A3D42; --seg-active-text: #F1F2F3;
-    --section-text: #A9C4C8; --section-dot: #C1D6D9;
-    --today-ring: #FCFD76; --today-pill-bg: #FCFD76; --today-pill-text: #212121;
-    --mittag-bg: #25253C; --mittag-label-bg: #D7D7F4; --mittag-label-text: #212121;
-    --abend-bg: #243136; --abend-label-bg: #C1D6D9; --abend-label-text: #212121;
-    --week-btn-bg: #FCFD76; --week-btn-text: #212121;
-    --idea-1: #FCFD76; --idea-2: #C1D6D9; --idea-3: #D7D7F4; --idea-4: #6E7479;
-    --tag-1-bg: #FCFD76; --tag-2-bg: #C1D6D9; --tag-3-bg: #D7D7F4; --tag-4-bg: #2A2C30;
-    --tag-text: #212121; --tag-4-text: #F1F2F3;
-    --tile-1-bg: #2B3A3D; --tile-1-badge: #C1D6D9; --tile-2-bg: #2E2E4B; --tile-2-badge: #D7D7F4; --tile-3-bg: #3A3B1C; --tile-3-badge: #FCFD76; --tile-text: #F1F2F3; --tile-badge-text: #212121; --stat-bar: #D7D7F4;
+    --bg: #0B2B25; --card: #123D35; --chip: #1A4A40; --line: #22544A;
+    --text: #FFFDF0; --text-soft: #E3E6C8; --muted: #A9BCA8;
+    --accent: #46D36B; --accent-hover: #5BDD7C; --accent-tint: #17452F; --accent-text: #F5E98A; --on-accent: #0B2B25;
+    --plus: #7EE59A; --minus: #FF9C8A; --bar: #F5E98A; --bar-track: #1A4A40;
+    --tab-active: #F5E98A; --check-border: #A9BCA8;
+    --suggest-bg: #3A3466; --suggest-text: #E6DDFF; --suggest-icon: #CDBDF6;
+    --seg-bg: #123D35; --seg-active-bg: #F5E98A; --seg-active-text: #0B2B25;
+    --section-text: #F5E98A; --section-dot: #46D36B;
+    --today-ring: #F5E98A; --today-pill-bg: #F5E98A; --today-pill-text: #0B2B25;
+    --mittag-bg: #2A2950; --mittag-label-bg: #CDBDF6; --mittag-label-text: #0B2B25;
+    --abend-bg: #15463A; --abend-label-bg: #46D36B; --abend-label-text: #0B2B25;
+    --week-btn-bg: #F5E98A; --week-btn-text: #0B2B25;
+    --idea-1: #F5E98A; --idea-2: #CDBDF6; --idea-3: #46D36B; --idea-4: #6E8F80;
+    --tag-1-bg: #F5E98A; --tag-2-bg: #CDBDF6; --tag-3-bg: #46D36B; --tag-4-bg: #1A4A40;
+    --tag-text: #0B2B25; --tag-4-text: #FFFDF0;
+    --tile-1-bg: #2A2950; --tile-1-badge: #CDBDF6; --tile-2-bg: #123D35; --tile-2-badge: #F5E98A; --tile-3-bg: #15463A; --tile-3-badge: #46D36B; --tile-text: #FFFDF0; --tile-badge-text: #0B2B25; --stat-bar: #F5E98A;
     --shadow: none;
     --shadow-lg: 0 -10px 40px rgba(0, 0, 0, 0.5);
-    --hero: #3A3B5E; --go: #B4AEFF; --on-go: #1E1530; --dock: color-mix(in srgb, #3C3C5C 70%, transparent); --tab-on-bg: #FCFD76; --tab-on-text: #212121;
+    --hero: #F5E98A; --on-hero: #0B2B25; --go: #46D36B; --on-go: #0B2B25;
+    --dock: #06201B; --tab-text: #A9BCA8; --tab-on-bg: #46D36B; --tab-on-text: #0B2B25;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #17181A; --card: #232528; --chip: #2A2C30; --line: #33363A;
-  --text: #F1F2F3; --text-soft: #D0D3D6; --muted: #9A9FA5;
-  --accent: #FCFD76; --accent-hover: #EDEE5E; --accent-tint: #2E2F1F; --accent-text: #FCFD76; --on-accent: #212121;
-  --plus: #A9C97C; --minus: #F08B7C; --bar: #FCFD76; --bar-track: #2A2C30;
-  --tab-active: #FCFD76; --check-border: #848A90;
-  --suggest-bg: #2E2E4B; --suggest-text: #D7D7F4; --suggest-icon: #D7D7F4;
-  --seg-bg: #2A2C30; --seg-active-bg: #3A3D42; --seg-active-text: #F1F2F3;
-  --section-text: #A9C4C8; --section-dot: #C1D6D9;
-  --today-ring: #FCFD76; --today-pill-bg: #FCFD76; --today-pill-text: #212121;
-  --mittag-bg: #25253C; --mittag-label-bg: #D7D7F4; --mittag-label-text: #212121;
-  --abend-bg: #243136; --abend-label-bg: #C1D6D9; --abend-label-text: #212121;
-  --week-btn-bg: #FCFD76; --week-btn-text: #212121;
-  --idea-1: #FCFD76; --idea-2: #C1D6D9; --idea-3: #D7D7F4; --idea-4: #6E7479;
-  --tag-1-bg: #FCFD76; --tag-2-bg: #C1D6D9; --tag-3-bg: #D7D7F4; --tag-4-bg: #2A2C30;
-  --tag-text: #212121; --tag-4-text: #F1F2F3;
-  --tile-1-bg: #2B3A3D; --tile-1-badge: #C1D6D9; --tile-2-bg: #2E2E4B; --tile-2-badge: #D7D7F4; --tile-3-bg: #3A3B1C; --tile-3-badge: #FCFD76; --tile-text: #F1F2F3; --tile-badge-text: #212121; --stat-bar: #D7D7F4;
+  --bg: #0B2B25; --card: #123D35; --chip: #1A4A40; --line: #22544A;
+  --text: #FFFDF0; --text-soft: #E3E6C8; --muted: #A9BCA8;
+  --accent: #46D36B; --accent-hover: #5BDD7C; --accent-tint: #17452F; --accent-text: #F5E98A; --on-accent: #0B2B25;
+  --plus: #7EE59A; --minus: #FF9C8A; --bar: #F5E98A; --bar-track: #1A4A40;
+  --tab-active: #F5E98A; --check-border: #A9BCA8;
+  --suggest-bg: #3A3466; --suggest-text: #E6DDFF; --suggest-icon: #CDBDF6;
+  --seg-bg: #123D35; --seg-active-bg: #F5E98A; --seg-active-text: #0B2B25;
+  --section-text: #F5E98A; --section-dot: #46D36B;
+  --today-ring: #F5E98A; --today-pill-bg: #F5E98A; --today-pill-text: #0B2B25;
+  --mittag-bg: #2A2950; --mittag-label-bg: #CDBDF6; --mittag-label-text: #0B2B25;
+  --abend-bg: #15463A; --abend-label-bg: #46D36B; --abend-label-text: #0B2B25;
+  --week-btn-bg: #F5E98A; --week-btn-text: #0B2B25;
+  --idea-1: #F5E98A; --idea-2: #CDBDF6; --idea-3: #46D36B; --idea-4: #6E8F80;
+  --tag-1-bg: #F5E98A; --tag-2-bg: #CDBDF6; --tag-3-bg: #46D36B; --tag-4-bg: #1A4A40;
+  --tag-text: #0B2B25; --tag-4-text: #FFFDF0;
+  --tile-1-bg: #2A2950; --tile-1-badge: #CDBDF6; --tile-2-bg: #123D35; --tile-2-badge: #F5E98A; --tile-3-bg: #15463A; --tile-3-badge: #46D36B; --tile-text: #FFFDF0; --tile-badge-text: #0B2B25; --stat-bar: #F5E98A;
   --shadow: none;
   --shadow-lg: 0 -10px 40px rgba(0, 0, 0, 0.5);
-  --hero: #3A3B5E; --go: #B4AEFF; --on-go: #1E1530; --dock: color-mix(in srgb, #3C3C5C 70%, transparent); --tab-on-bg: #FCFD76; --tab-on-text: #212121;
+  --hero: #F5E98A; --on-hero: #0B2B25; --go: #46D36B; --on-go: #0B2B25;
+  --dock: #06201B; --tab-text: #A9BCA8; --tab-on-bg: #46D36B; --tab-on-text: #0B2B25;
   color-scheme: dark;
 }
 
-/* Outfit (OFL), selbst gehostet: Die App lädt nichts von fremden Servern (Content-Security-Policy in index.html) */
-@font-face { font-family: 'Outfit'; font-style: normal; font-weight: 300 700; font-display: swap; src: url(../assets/fonts/outfit.woff2) format('woff2'); }
+/* Bricolage Grotesque (OFL), selbst gehostet: Die App lädt nichts von fremden Servern (Content-Security-Policy in index.html) */
+@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 200 800; font-display: swap; src: url(../assets/fonts/bricolage.woff2) format('woff2'); }
 
 * { box-sizing: border-box; }
 /* Nie seitlich verschiebbar: was über den Rand ragt, wird abgeschnitten. „clip“ statt „hidden“, damit die
@@ -205,7 +208,7 @@ button { cursor: pointer; }
 }
 .tab {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 28px;
-  color: var(--text); text-decoration: none; font-size: var(--fs-2xs); font-weight: 650;
+  color: var(--tab-text); text-decoration: none; font-size: var(--fs-2xs); font-weight: 650;
 }
 .tab[aria-current="page"] { color: var(--tab-on-text); background: var(--tab-on-bg); }
 /* Sechs Bereiche auf schmalen iPhones: Beschriftung notfalls kürzen statt überlappen */
@@ -702,17 +705,6 @@ button.plan-sum.total-toggle { float: right; }
 .settings-sub small { font-weight: 500; }
 .settings-box .field > span { color: var(--tile-text); }
 .settings-box .seg-btn { font-size: var(--fs-sm); padding: 0 6px; white-space: nowrap; }
-
-/* ---------- Farbdesign (Haushalt → Farbdesign) ---------- */
-.palette-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.palette-btn {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px;
-  border: 2px solid var(--line); border-radius: var(--radius-sm); background: var(--card); text-align: left;
-}
-.palette-btn[aria-pressed="true"] { border-color: var(--accent-text); box-shadow: 0 0 0 2px var(--accent-tint); }
-.palette-dots { display: flex; }
-.palette-dots i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--card); margin-right: -6px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14); } /* Rand: auch Weiss bleibt sichtbar */
-.palette-name { font-size: var(--fs-base); font-weight: 650; }
 
 /* ---------- Ziehen zum Aktualisieren (js/refresh.js) ---------- */
 .ptr {
@@ -1227,7 +1219,6 @@ button.plan-sum.total-toggle { float: right; }
 .sound-pick > span { font-weight: 650; margin-right: 2px; }
 .sound-chip { border: 0; font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
 .sound-chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-.palette-note { display: block; font-size: var(--fs-2xs); font-weight: 600; color: var(--muted); }
 
 /* ---------- Tippflächen und Fokus (Impeccable adapt) ----------
    Kleine Bedienelemente behalten ihr Aussehen, bekommen aber eine unsichtbare Trefferfläche von mind. 44 px
@@ -1353,7 +1344,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .na-tile:is(.waste-tone-blue, .waste-tone-brown, .waste-tone-green) { background: var(--w-bg); color: var(--w-text); }
 .na-top { display: flex; justify-content: space-between; align-items: center; }
 .na-ring { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid color-mix(in srgb, currentColor 24%, transparent); }
-.na-go { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #212121; color: #FFFFFF; }
+.na-go { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--hero); color: var(--on-hero); }
 .na-txt { display: block; font-size: var(--fs-xs); font-weight: 600; line-height: 1.2; }
 .na-txt b { display: block; margin-top: 3px; font-size: var(--fs-lg); font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .na-txt small { display: block; margin-top: 2px; font-size: var(--fs-2xs); font-weight: 600; opacity: 0.72; }
@@ -1405,3 +1396,73 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 :root[data-view="heute"] .hd-num { line-height: 1; } /* Outfit hat höhere Ziffern: bei 0.9 wurde die Oberkante knapp */
 :root[data-view="heute"] .heute-date { padding-right: 100px; }
 :root[data-view="heute"] .hd-kw { margin-left: 4px; }
+
+/* ---------- Design «Zitrone & Tanne» (Haushalt 2.0) ----------
+   Kräftige Schrift (Bricolage Grotesque), Tannengrün für die wichtigste Fläche, Leuchtgrün nur für «an»/Hinzufügen,
+   Tab-Leiste als tannengrüne Pille. Steht zuletzt, damit es die älteren Stilregeln oben übersteuert. */
+.topbar-title { font-weight: 800; letter-spacing: -0.035em; }
+.tabbar { background: var(--dock); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 10px 30px -12px rgba(15, 61, 53, 0.45); }
+/* Plus in Zitrone: hebt sich vom leuchtgrünen aktiven Bereich ab (die Leiste ist hell wie dunkel tannengrün) */
+.tab-plus { border-radius: 50%; background: #F5E98A; color: #0F3D35; }
+.week-dice { background: var(--card); }
+.tabbar :focus-visible { --focus-ring: #FFFDF0; }
+.aisle-title, .section-title { font-weight: 800; letter-spacing: -0.015em; }
+.hd-num { color: var(--text); }
+.hd-kw { background: var(--card); color: var(--text); }
+/* Gruss wie «Was gibt's heute?»: gross, fett, darunter die grüne Welle */
+.heute-greet { font-size: calc(34 * var(--u)); font-weight: 800; letter-spacing: -0.04em; line-height: 1; margin: 10px 2px 4px; text-wrap: balance; }
+.heute-greet::after {
+  content: ''; display: block; height: 22px; margin: 6px -18px 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 22' preserveAspectRatio='none'%3E%3Cpath d='M0 12 C40 1 70 21 110 11 S180 1 220 12 S270 20 300 8' fill='none' stroke='%2346D36B' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+/* Die grosse Karte: Tanne (dunkel: Zitrone), Titel fett */
+.tile.hero-b { background: var(--hero); color: var(--on-hero); }
+.tile.hero-b .hb-eyebrow, .tile.hero-b .hb-sub { color: color-mix(in srgb, var(--on-hero) 72%, transparent); }
+.tile.hero-b .hb-title { font-weight: 750; font-size: var(--fs-3xl); letter-spacing: -0.03em; line-height: 1.05; }
+.tile.hero-b .tile-btn-soft { background: color-mix(in srgb, var(--on-hero) 12%, transparent); color: var(--on-hero); }
+.na-chip { background: var(--card); }
+.na-h { color: var(--text); opacity: 0.75; }
+.card, .list { border-radius: var(--radius); }
+.balance-card .hero-number, .tile-big { letter-spacing: -0.03em; }
+
+/* ---------- Listen (Einkauf + ToDo) und Zuhause ---------- */
+.seg-top { display: flex; margin-bottom: 14px; }
+.seg-top .seg-btn { flex: 1; min-height: 40px; font-size: var(--fs-base); font-weight: 700; }
+.seg-top .seg-btn small { font-weight: 600; opacity: 0.7; margin-left: 4px; }
+
+.home-chips { display: flex; gap: 14px; align-items: center; margin: 0 2px 14px; overflow-x: auto; scrollbar-width: none; font-size: var(--fs-sm); font-weight: 650; white-space: nowrap; }
+.home-chips::-webkit-scrollbar { display: none; }
+.home-chip { border: 0; background: none; padding: 6px 0; color: var(--text); font: inherit; }
+.home-chip[aria-pressed="true"] { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--card); }
+.home-chip[aria-pressed="true"]::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.home-preview { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 10px 14px; border-radius: 18px; background: color-mix(in srgb, var(--text) 7%, transparent); font-size: var(--fs-xs); font-weight: 550; color: var(--text-soft); }
+.home-preview .icon-sm { flex: none; margin-top: 1px; }
+.dev-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
+.dev {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 132px; padding: 12px 14px 14px;
+  border: 0; border-radius: 26px; background: var(--card); color: var(--text); text-align: left; font: inherit; cursor: pointer;
+}
+.dev.is-on { background: var(--hero); color: var(--on-hero); }
+.dev.k-lamp.is-on { background: var(--tile-1-bg); color: var(--tile-text); }
+.dev-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.dev-img { width: 58px; height: 58px; object-fit: contain; margin: -6px 0 -6px -6px; filter: drop-shadow(0 5px 7px rgba(15, 61, 53, 0.18)); }
+.dev b { display: block; font-size: var(--fs-lg); font-weight: 750; letter-spacing: -0.01em; line-height: 1.15; }
+.dev small { display: block; margin-top: 2px; font-size: var(--fs-xs); font-weight: 550; opacity: 0.78; }
+.dev-meta { font-size: var(--fs-xs); font-weight: 700; }
+/* Schalter im Stil der Vorlage: Tanne mit leuchtgrünem Knopf, aus = hell */
+.sw { position: relative; flex: none; width: 46px; height: 26px; border-radius: 13px; background: color-mix(in srgb, currentColor 18%, transparent); }
+.sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--card); transition: left 0.18s; }
+.is-on .sw { background: color-mix(in srgb, currentColor 16%, transparent); }
+.is-on .sw::after { left: 23px; background: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .sw::after { transition: none; } }
+.dev-bar { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: color-mix(in srgb, currentColor 14%, transparent); overflow: hidden; }
+.dev-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.home-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 10px; border: 0; border-radius: 20px; background: var(--card); color: var(--text); width: 100%; text-align: left; font: inherit; cursor: pointer; }
+.home-row b { font-weight: 750; }
+.home-row .muted { margin-left: auto; font-size: var(--fs-sm); white-space: nowrap; }
+.docs-ph { display: flex; align-items: center; gap: 12px; padding: 14px; margin-bottom: 10px; border-radius: 20px; border: 2px dashed color-mix(in srgb, var(--text) 35%, transparent); }
+.docs-ph b { display: block; font-weight: 750; }
+.docs-ph small { color: var(--muted); font-size: var(--fs-xs); }
+.docs-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
+.doc-tile { display: flex; flex-direction: column; gap: 6px; min-height: 88px; padding: 12px 14px; border-radius: 20px; background: color-mix(in srgb, var(--card) 55%, transparent); color: var(--muted); font-size: var(--fs-sm); font-weight: 650; }
+.doc-tile .icon-sm { color: var(--text); }

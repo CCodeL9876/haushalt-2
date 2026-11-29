@@ -1,11 +1,14 @@
-# Haushalt
+# Haushalt 2.0
 
 Web-App fürs iPhone für den gemeinsamen Haushalt. Reines HTML, CSS und JavaScript, ohne Build-Schritt.
+Neu gestaltet im Design «Zitrone & Tanne» (Entwürfe in `mockups/`). Tab-Leiste: Heute · Listen · Plus · Essen · Geld · Zuhause.
 
 | Bereich | Datei | Was |
 |---|---|---|
 | Heute (Start) | `js/views/heute.js` | Startseite als Kacheln: Menü von heute (fehlende Zutaten mit einem Tipp auf die Liste), „Dein Tag“ und „Sport diese Woche“ pro Gerät ausblendbar (App-Einstellungen → Heute), „Jetzt wichtig“ zuoberst (Abfuhr am Vorabend ab 17 Uhr bis 7:30, Menü, Kühlschrank, als wichtig markierte ToDos, Überfälliges), vor Sonn- und Feiertagen Hinweis auf deren Menüs (Läden zu, Feiertage in `js/dates.js`), fällige ToDos zum Abhaken, Abfuhrkalender, Kühlschrank |
 | Abfuhrkalender | `js/waste.js` | Kalender-Datei (.ics) der Gemeinde unter App-Einstellungen einlesen (nur Termine ab heute); Kachel „Entsorgung“ auf Heute mit dem nächsten Termin pro Art; Mitteilung am Vortag pro Art |
+| Listen | `js/views/listen.js` | Einkauf und ToDo unter einem Tab, oben umschaltbar; `#einkauf` und `#todo` führen direkt in den Teil |
+| Zuhause | `js/views/zuhause.js` | Geräte (Kaffeemaschine, Stehlampe, Lichterkette, Saugroboter; vorerst Vorschau ohne Verbindung, Zustand nur auf dem Gerät), nächste Abfuhren, Platzhalter für die iCloud-Ordner (Dokumente) |
 | Plus (Mitte der Tab-Leiste) | `js/quickadd.js` | Einfach eintippen – erkennt im Gerät Einkauf, ToDo (mit Tag/Uhrzeit), Menü oder Rechnung (mit Betrag); Art änderbar |
 | ToDo → Packliste | `js/packliste.js` | Listenart „Packliste“ (Umschalter ToDo/Packliste beim Anlegen, Vorlagen als Kacheln mit Vorschau, Zusatz-Pakete Baby/Hund/Velo/Wintersport/Arbeit, Tage mit −/+), geteilt oder nur für mich: nach Kategorien, Gepacktes bleibt sichtbar, Fortschritt, „Neu packen“; Vorlagen (Strandferien, Städtetrip, Ab in die Berge, eigene) und Zusatz-Pakete verwaltbar unter App-Einstellungen → Packlisten-Vorlagen: Inhalte entfernen/ergänzen, Name/Symbol/Tage, ausblenden, auf Original zurücksetzen; Mengen pro Tag nach Reisedauer; wer packt was („Nur meine“); „Fehlt noch → Einkaufsliste“ |
 | Abhaken | `js/celebrate.js` | Bildeffekt (Tupfer, grosses Häkchen, „Good job!“ oder Zufall) und Ton (Glocke, Plopp, Münze, Marimba, Klick – pro Gerät) beim Erledigen eines ToDos, grössere Ladung wenn die Liste erledigt ist; pro Gerät: Ton und Effekt / nur Effekt / aus (App-Einstellungen → „Beim Abhaken“) |
@@ -17,7 +20,7 @@ Web-App fürs iPhone für den gemeinsamen Haushalt. Reines HTML, CSS und JavaScr
 | Essen → Kühlschrank | `js/views/kuehlschrank.js` | Reste und Angebrochenes mit „aufbrauchen bis“, Dringendes zuoberst; Haltbarkeit vorgeschlagen (Richtwerte bzw. zuletzt gewählt, `js/fridge.js`); Schnellwahl für früher Erfasstes; Reste gehen bei „Claude fragen“ als vorhandene Zutaten mit |
 | Essen → Menüideen | `js/views/ideen.js` | Gerichte und Getränke (Umschalter oben, `kind: 'drink'`; Getränke nicht in der Menüauswahl des Wochenplans) mit Zutaten, Zubereitung und Stichworten, Suche; „Claude fragen“: Rezeptideen zu vorhandenen Zutaten (`js/ai.js`, Supabase-Funktion `recipe-ideas`); „Planen“ und „Einkaufen“; Rezept per Link einlesen (`js/recipes.js`, Supabase-Funktion `recipe-import`); vor dem Einkaufen Zutaten auswählen, Mengen werden zur Notiz (`js/ingredients.js`); pro Menüidee „Glutenfrei einkaufen“ (bei per Link eingelesenen Rezepten vorgewählt): glutenhaltige Zutaten kommen als glutenfreie Variante auf die Liste („Spaghetti glutenfrei“, „Mehl glutenfrei“, Sojasauce → Tamari), auch über Wochenplan und Heute |
 | Abrechnung | `js/views/abrechnung.js` | Wer schuldet wem wie viel; fortlaufende Liste aller Rechnungen (ganz oder geteilt) und Zahlungen mit Notiz, Datum, Zahlungsart (Twint, Neon …) und laufendem Stand (`js/settle.js`); `#kosten` führt hierher |
-| Haushalt (oben rechts) | `js/views/einstellungen.js` | Personen, Hell/Dunkel (Automatisch, Hell, Dunkel – pro Gerät), Farbdesign (pro Gerät), App-Symbol (Schlüssel, Einkaufstasche oder früheres Haus – pro Gerät, `js/palette-boot.js`; iOS übernimmt es beim neuen Hinzufügen zum Home-Bildschirm), Währung, Zahlungsarten, Sicherung als JSON |
+| Haushalt (oben rechts) | `js/views/einstellungen.js` | Personen, Hell/Dunkel (Automatisch, Hell, Dunkel – pro Gerät), App-Symbol (Schlüssel, Einkaufstasche oder früheres Haus – pro Gerät, `js/palette-boot.js`; iOS übernimmt es beim neuen Hinzufügen zum Home-Bildschirm), Währung, Zahlungsarten, Sicherung als JSON |
 
 ## Starten
 
@@ -50,13 +53,12 @@ ohne Anmeldung und nur lokal (mit Beispieldaten).
 
 Beim ersten Start sind Beispieldaten drin (Anna, Ben, drei Menüideen). „App-Einstellungen → Alles zurücksetzen“ leert alles.
 
-## Farbdesigns
+## Design
 
-Standard ist „Creme“ (Farben in `css/styles.css`, `:root`). Weitere Designs wählt jedes Gerät selbst unter
-**App-Einstellungen → Farbdesign** (dazu die Stile „Glas“, Glassmorphism, immer dunkel: `css/glas.css`, und „Modular“, Modular Typography, hell und dunkel, mit Druckraster und Siebdruck-Korn: `css/modular.css`); `js/palette-boot.js` setzt die Wahl beim Start, bevor die Seite gezeichnet wird.
-Die Farbwerte der weiteren Designs erzeugt `tools/make-palettes.py` aus je vier Grundfarben (hell und dunkel,
-mit Kontrastprüfung) nach `css/palettes.css` und `js/palettes.js`. Neues Design: dort in `PALETTES` eintragen
-und `python3 tools/make-palettes.py` ausführen.
+Ein Design, «Zitrone & Tanne», hell und dunkel: alle Farben als Variablen in `css/styles.css` (`:root` und die zwei
+Dunkel-Blöcke), die Anpassungen der Bausteine im Abschnitt «Design Zitrone & Tanne» am Ende. Schrift: Bricolage
+Grotesque (OFL), selbst gehostet in `assets/fonts/bricolage.woff2`. Gerätebilder in `assets/devices/` (mit Higgsfield
+erzeugt). Die früheren wählbaren Farbdesigns gibt es in 2.0 nicht mehr.
 
 ## Tests
 

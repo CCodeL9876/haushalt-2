@@ -1,4 +1,4 @@
-// Fenster „App-Einstellungen“ (Knopf oben rechts): Personen, Zugang (Link, Code), Mitteilungen, Farbdesign, Kalender, Währung, Kategorien, Sicherung.
+// Fenster „App-Einstellungen“ (Knopf oben rechts): Personen, Zugang (Link, Code), Mitteilungen, Hell/Dunkel, Kalender, Währung, Kategorien, Sicherung.
 
 import { changeCode, refresh, replaceAll, resetAll, session, state, update } from '../store.js';
 import { personal, updatePersonal } from '../personal.js';
@@ -18,34 +18,13 @@ import { currentSubscription, disablePush, enablePush, isIos, isStandalone, perm
 import { saveSession, shareLink } from '../session.js';
 import { validCodeChars } from '../remote.js';
 import { aisleLabel, aisleOrder } from '../aisles.js';
-import { PALETTES } from '../palettes.js';
 import {
   CELEBRATE_CHOICES, SOUNDS, STYLES, celebrate, celebrateMode, celebrateSound, celebrateStyle, playSound, setCelebrateMode, setCelebrateSound,
   setCelebrateStyle,
 } from '../celebrate.js';
 
-// Farbdesign: jedes Gerät wählt sein eigenes (localStorage). js/palette-boot.js setzt es beim Start, bevor die
-// Seite gezeichnet wird; die Farben selbst stehen in css/palettes.css (erzeugt von tools/make-palettes.py).
-const PALETTE_KEY = 'haushalt.palette';
-const currentPalette = () => {
-  try { return localStorage.getItem(PALETTE_KEY) || 'creme'; } catch { return 'creme'; }
-};
-function applyPalette(id) {
-  try { localStorage.setItem(PALETTE_KEY, id); } catch { /* privates Fenster: gilt bis zum Neuladen */ }
-  if (id === 'creme') document.documentElement.removeAttribute('data-palette');
-  else document.documentElement.setAttribute('data-palette', id);
-  // Statusleiste des iPhones in der neuen Hintergrundfarbe
-  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = bg;
-  window.haushaltStatusBar?.(); // „Glas“ ist immer dunkel – Statusleiste entsprechend (ab dem nächsten Start)
-}
-// Ganze Stile (nicht nur Farben), von Hand gepflegt – css/glas.css (immer dunkel), css/modular.css (hell und dunkel)
-const STYLE_PALETTES = [
-  { id: 'glas', name: 'Glas', note: 'Stil · immer dunkel', swatches: ['#FF6CAB', '#7366FF', '#43E7FF', '#B6FF8A'] },
-  { id: 'modular', name: 'Modular', note: 'Stil · hell und dunkel', swatches: ['#111111', '#FF3B1F', '#2747FF', '#FFD400'] },
-];
 // Hell/Dunkel pro Gerät: 'auto' folgt der Einstellung des iPhones, 'light'/'dark' gilt immer (data-theme auf <html>,
-// die Farben dafür stehen schon in css/styles.css und css/palettes.css)
+// die Farben dafür stehen in css/styles.css)
 const THEME_KEY = 'haushalt.theme';
 const currentTheme = () => {
   try { return localStorage.getItem(THEME_KEY) || 'auto'; } catch { return 'auto'; }
@@ -76,15 +55,6 @@ const appIconHtml = () => {
   return APP_ICONS.map(([id, name, src]) => `
     <button type="button" class="icon-btn-pick" data-sheet-action="appIcon" data-id="${id}" aria-pressed="${id === cur}">
       <img src="${src}" alt="" width="52" height="52"><span>${name}</span>
-    </button>`).join('');
-};
-
-const paletteHtml = () => {
-  const cur = currentPalette();
-  return [...PALETTES, ...STYLE_PALETTES].map((p) => `
-    <button type="button" class="palette-btn" data-sheet-action="palette" data-id="${esc(p.id)}" aria-pressed="${p.id === cur}">
-      <span class="palette-dots" aria-hidden="true">${p.swatches.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
-      <span class="palette-name">${esc(p.name)}${p.note ? `<small class="palette-note">${esc(p.note)}</small>` : ''}</span>
     </button>`).join('');
 };
 
@@ -198,10 +168,9 @@ export function openSettings() {
           <p class="muted small" style="margin:0 0 8px">Für Reste im Kühlschrank, ToDo-Erinnerungen und wenn dir jemand ein ToDo zuweist.</p>
           <div class="push-box"></div>
         </div>` : ''}
-      <div class="field"><span>Farbdesign <small class="muted" style="font-weight:500">· nur auf diesem Gerät</small></span>
+      <div class="field"><span>Hell oder dunkel <small class="muted" style="font-weight:500">· nur auf diesem Gerät</small></span>
         <div class="seg seg-wide theme-seg" role="group" aria-label="Hell oder dunkel">${themeHtml()}</div>
         <p class="muted small theme-hint" style="margin:-6px 0 10px">${currentTheme() === 'auto' ? 'Folgt der Einstellung des iPhones (hell am Tag, dunkel am Abend, falls so eingestellt).' : 'Gilt immer, unabhängig von der Einstellung des iPhones.'}</p>
-        <div class="palette-grid">${paletteHtml()}</div>
       </div>
       <div class="field"><span>App-Symbol <small class="muted" style="font-weight:500">· nur auf diesem Gerät</small></span>
         <div class="icon-grid">${appIconHtml()}</div>
@@ -283,10 +252,6 @@ export function openSettings() {
         window.haushaltAppIcon?.(id);
         for (const b of document.querySelectorAll('#sheet .icon-btn-pick')) b.setAttribute('aria-pressed', String(b === btn));
         toast('Symbol gewählt – App vom Home-Bildschirm entfernen und neu hinzufügen, damit es erscheint');
-      },
-      palette(btn) {
-        applyPalette(btn.dataset.id);
-        for (const b of document.querySelectorAll('#sheet .palette-btn')) b.setAttribute('aria-pressed', String(b === btn));
       },
       // Neueste Version und Daten laden – dasselbe wie oben nach unten ziehen (js/refresh.js)
       reloadApp(btn) {
