@@ -1,0 +1,593 @@
+<title>Haushalt 2.0 Runde 2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Onest:wght@400;500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Sora:wght@200;300;400;500;600&family=Jost:wght@200;300;400;500&display=swap">
+<style>
+/* Seite: ruhiger Rahmen, die fünf Richtungen tragen ihre eigenen Farben */
+:root{--bg:#F2F1EE;--fg:#1B1B1A;--muted:#6B6A66;--line:#DAD8D2;--card:#FFFFFF;--chip:#E6E4DF}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151515;--fg:#EDEBE7;--muted:#9C9A95;--line:#2C2C2B;--card:#1E1E1D;--chip:#2A2A29;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151515;--fg:#EDEBE7;--muted:#9C9A95;--line:#2C2C2B;--card:#1E1E1D;--chip:#2A2A29;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:"Instrument Sans",system-ui,sans-serif;font-size:15px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:64px}
+header.top h1{font-size:clamp(30px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance;font-weight:600}
+header.top p{max-width:62ch;color:var(--muted);margin:0 0 20px}
+.nav{display:flex;flex-wrap:wrap;gap:8px}
+.nav div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-width:0}
+.nav b{display:block;font-weight:600}
+.nav span{color:var(--muted);font-size:13px}
+.dir-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:6px}
+.dir-head .letter{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;background:var(--fg);color:var(--bg);border-radius:999px;padding:3px 11px}
+.dir-head h2{margin:0;font-size:28px;letter-spacing:-.02em;font-weight:600}
+.dir-head .ref{color:var(--muted);font-size:13px}
+.dir p.why{margin:0 0 20px;max-width:70ch;color:var(--muted)}
+.phones{display:flex;gap:26px;overflow-x:auto;padding:6px 2px 18px;scroll-snap-type:x mandatory}
+.ph{flex:0 0 300px;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px}
+.ph figcaption{font-size:13px;color:var(--muted);padding-left:6px}
+.phone{width:300px;height:640px;border-radius:46px;padding:9px;background:#0E0E0F;box-shadow:0 1px 0 #2A2A2C inset,0 18px 40px -18px rgba(0,0,0,.45)}
+.screen{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden}
+.island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:84px;height:24px;border-radius:20px;background:#000;z-index:5}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:13px 26px 0;font-size:12px;font-weight:600;height:24px}
+.sb i{display:inline-block;width:22px;height:10px;border:1.5px solid currentColor;border-radius:3px;opacity:.85;font-style:normal}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.notes div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;min-width:0}
+.notes h3{margin:0 0 6px;font-size:17px;font-weight:600}
+.notes p,.notes li{color:var(--muted);margin:0 0 6px;font-size:14px}
+.notes ul{margin:0;padding-left:18px}
+@media (prefers-reduced-motion:no-preference){.phones{scroll-behavior:smooth}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h11l2-8H6.3"/></symbol>
+<symbol id="i-pot" viewBox="0 0 24 24"><path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 10h2M20 10h2M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 9h15V6"/></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M3 10.5L12 4l9 6.5M6 9v10h12V9M10 19v-5h4v5"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 2v3M12 2v3"/></symbol>
+<symbol id="i-robot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M6.5 7.5l2 2"/></symbol>
+<symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="i-fridge" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M6 9h12M9 5v2M9 12v3"/></symbol>
+<symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M12 12h.01" stroke-width="2.8"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13h6l-1 8 8-10h-6z"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></symbol>
+<symbol id="i-dock" viewBox="0 0 24 24"><path d="M4 18h16M7 18v-6a5 5 0 0 1 10 0v6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l11 7-11 7z"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="3"/><rect x="14" y="4" width="6" height="6" rx="3"/><rect x="4" y="14" width="6" height="6" rx="3"/><rect x="14" y="14" width="6" height="6" rx="3"/></symbol>
+</svg>
+<div class="wrap">
+<header class="top">
+<h1>Haushalt 2.0: Runde 2</h1>
+<p>Die drei Favoriten A, B und C, jetzt mit allen fünf Bereichen: Heute, Listen, Essen, Geld und Zuhause. Bilder sind mit Higgsfield erzeugt. Die gestrichelte Fläche bei C ist der Platzhalter für die iCloud-Ordner. Seitlich wischen zeigt alle Screens einer Richtung.</p>
+<div class="nav">
+<div><b>Heute</b><span>Überblick, Erinnerungen</span></div>
+<div><b>Listen</b><span>Einkauf, ToDo, Einkaufsmodus, Kundenkarten</span></div>
+<div><b>Essen</b><span>Wochenplan, Kühlschrank, Ideen</span></div>
+<div><b>Geld</b><span>Abrechnung, Planung, Statistik</span></div>
+<div><b>Zuhause</b><span>Geräte, Dokumente, Abfall</span></div>
+</div>
+</header>
+<style>
+.d1 .screen{background:#0B0B0C;color:#F4F2EF;font-family:Onest,system-ui,sans-serif}
+.d1 .sc{padding:12px 16px 0;display:flex;flex-direction:column;gap:10px}
+.d1 .dt{font-size:12px;color:#8D8A88}
+.d1 h3{margin:-8px 0 0;font-size:34px;font-weight:800;letter-spacing:-.03em}
+.d1 .chips{display:flex;gap:6px;overflow:hidden}
+.d1 .chips span{border:1px solid #2A2A2D;border-radius:999px;padding:5px 12px;font-size:12px;white-space:nowrap;color:#CFCBC7}
+.d1 .chips span.on{background:#F4F2EF;color:#0B0B0C;border-color:#F4F2EF}
+.d1 .stack{display:flex;flex-direction:column}
+.d1 .card{border-radius:22px;padding:14px 16px 38px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;box-shadow:0 -6px 14px rgba(0,0,0,.35)}
+.d1 .card+.card{margin-top:-28px}
+.d1 .card:last-child{padding-bottom:16px}
+.d1 .card b{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.d1 .card em{margin-left:auto;font-style:normal;font-size:12px;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 10px}
+.d1 .card p{flex-basis:100%;margin:2px 0 0;font-size:22px;font-weight:700;line-height:1.1}
+.d1 .card p small{display:block;font-size:12px;font-weight:400;opacity:.7;margin-top:4px}
+.d1 .blob{width:26px;height:26px;border-radius:13px 13px 4px 4px;background:#fff;position:relative;overflow:hidden}
+.d1 .blob::after{content:"";position:absolute;left:-6px;bottom:-6px;width:18px;height:18px;border-radius:50%;background:var(--t)}
+.d1 .red{background:#D23B33;--t:#F0A19B}.d1 .teal{background:#1F6670;--t:#8FD2D9}.d1 .indigo{background:#33296E;--t:#A79BEB}.d1 .plum{background:#6A2C78}
+.d1 h4{margin:4px 0 0;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.d1 .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.d1 .q{height:96px;border-radius:22px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.d1 .q.dark{background:#19191B}
+.d1 .q.photo{background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.85)),url(img/kaffee-dunkel.jpg) 40% 30%/150% auto,#000}
+.d1 .q.photo .stripes{visibility:hidden}
+.d1 .q b{font-size:15px;line-height:1.05;font-weight:700}
+.d1 .q b span{color:rgba(255,255,255,.45)}
+.d1 .stripes{width:62px;height:18px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 6px,transparent 6px 10px);border-radius:3px}
+.d1 .q.dark .stripes{background:repeating-linear-gradient(90deg,#3A3A3D 0 14px,transparent 14px 18px)}
+.d1 .q .go{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;background:#2A2A2D;display:grid;place-items:center}
+.d1 .q .go .i{width:16px;height:16px}
+.d1 .dock{position:absolute;left:0;right:0;bottom:0;padding-bottom:12px;padding-left:10px;padding-right:10px;display:flex;justify-content:space-around;background:linear-gradient(transparent,#0B0B0C 30%);padding-top:14px}
+.d1 .dock a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:#9C9895}
+.d1 .dock a span.c{width:42px;height:42px;border-radius:50%;background:#1C1C1F;display:grid;place-items:center;color:#E9E6E2}
+.d1 .dock a.on span.c{background:#D23B33;color:#fff}
+.d1 .dock a.on{color:#F4F2EF}
+.d1 .sub{font-size:13px;color:#8D8A88;margin-top:-8px}
+.d1 .big{border-radius:24px;background:#1F6670;padding:16px;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+.d1 .big b{font-size:20px;font-weight:700}
+.d1 .big small{grid-column:1;font-size:12px;opacity:.75}
+.d1 .pw{grid-row:1/3;grid-column:2;width:56px;height:56px;border-radius:50%;background:#F4F2EF;color:#1F6670;display:grid;place-items:center}
+.d1 .pw .i{width:26px;height:26px;stroke-width:2.2}
+.d1 .big .pill{grid-column:1/3;justify-self:start;font-size:12px;background:rgba(0,0,0,.22);border-radius:999px;padding:4px 10px}
+.d1 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.d1 .tile{border-radius:20px;background:#19191B;padding:11px 12px;height:90px;display:flex;flex-direction:column;justify-content:space-between}
+.d1 .tile .row{display:flex;justify-content:space-between;align-items:center}
+.d1 .tile b{font-size:14px;font-weight:600;display:block}
+.d1 .tile small{font-size:11px;color:#8D8A88}
+.d1 .tile.on{background:#D23B33}.d1 .tile.on small{color:#F6D2CF}
+.d1 .tile.ind{background:#33296E}.d1 .tile.ind small{color:#C9C1F3}
+.d1 .sw{width:30px;height:18px;border-radius:9px;background:#2E2E31;position:relative}
+.d1 .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#77746F}
+.d1 .on .sw{background:rgba(255,255,255,.35)}.d1 .on .sw::after{left:14px;background:#fff}
+.d1 .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin-top:5px}.d1 .bar i{display:block;height:100%;width:82%;border-radius:2px;background:#A79BEB}
+.d1 .money{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.d1 .money small{display:block;font-size:13px;font-weight:400;color:#8D8A88;letter-spacing:0;margin-top:6px}
+.d1 .rows{display:flex;flex-direction:column;gap:6px}
+.d1 .rw{display:flex;justify-content:space-between;background:#19191B;border-radius:16px;padding:10px 14px;font-size:13px}
+.d1 .rw span{color:#8D8A88}
+</style>
+<section class="dir d1">
+<div class="dir-head"><span class="letter">A</span><h2>Nachtregal</h2><span class="ref">nach Referenz 1</span></div>
+<p class="why">Schwarz mit satten Farbkarten, die sich wie Ordner stapeln. Jeder Bereich hat seine Farbe (ToDo rot, Einkauf petrol, Essen indigo), die Startseite liest sich wie ein Regal mit Zählern. Kräftige, enge Schrift, runde Dock-Knöpfe mit Beschriftung.</p>
+<div class="phones">
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="dt">Sonntag, 29. November · KW 48</div>
+<h3>Heute</h3>
+<div class="chips"><span class="on">Alles</span><span>Haushalt</span><span>Essen</span><span>Zuhause</span></div>
+<div class="stack">
+<div class="card red"><span class="blob"></span><b>ToDo</b><em>3 offen</em></div>
+<div class="card teal"><span class="blob"></span><b>Einkauf</b><em>7 Artikel</em></div>
+<div class="card indigo"><span class="blob"></span><b>Znacht</b><em>18:30</em><p>Kürbisrisotto<small>Reis und Kürbis sind im Kühlschrank</small></p></div>
+</div>
+<h4>Schnell</h4>
+<div class="quick">
+<div class="q plum"><span class="stripes"></span><b>Freie Abende <span>auswürfeln</span></b></div>
+<div class="q dark photo"><span class="go"><svg class="i"><use href="#i-arrow"/></svg></span><span class="stripes"></span><b>Kaffee <span>jetzt vorheizen</span></b></div>
+</div>
+</div>
+<nav class="dock"><a class="on"><span class="c"><svg class="i"><use href="#i-home"/></svg></span>Heute</a><a><span class="c"><svg class="i"><use href="#i-list"/></svg></span>Listen</a><a><span class="c"><svg class="i"><use href="#i-pot"/></svg></span>Essen</a><a><span class="c"><svg class="i"><use href="#i-wallet"/></svg></span>Geld</a><a><span class="c"><svg class="i"><use href="#i-house"/></svg></span>Zuhause</a></nav>
+</div></div><figcaption>Heute</figcaption></figure>
+
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="dt">Geräte · Dokumente · Abfall</div>
+<h3>Zuhause</h3>
+<div class="sub">3 Geräte an · jetzt 1'380 W</div>
+<div class="chips"><span class="on">Alle</span><span>Küche</span><span>Wohnzimmer</span><span>Balkon</span></div>
+<div class="big"><b>Kaffeemaschine</b><small>Küche · an seit 6 Min</small><span class="pw"><svg class="i"><use href="#i-power"/></svg></span><span class="pill">Schaltet in 24 Min automatisch aus</span></div>
+<div class="tiles">
+<div class="tile on"><div class="row"><svg class="i"><use href="#i-bulb"/></svg><span class="sw"></span></div><div><b>Stehlampe</b><small>Wohnzimmer · 12 W</small></div></div>
+<div class="tile"><div class="row"><svg class="i"><use href="#i-bulb"/></svg><span class="sw"></span></div><div><b>Lichterkette</b><small>Balkon · aus</small></div></div>
+<div class="tile ind"><div class="row"><svg class="i"><use href="#i-robot"/></svg><small>82 %</small></div><div><b>Saugroboter</b><small>Lädt in der Station</small><div class="bar"><i></i></div></div></div>
+<div class="tile"><div class="row"><svg class="i"><use href="#i-folder"/></svg><svg class="i" style="width:16px"><use href="#i-arrow"/></svg></div><div><b>Dokumente</b><small>4 Ordner · 38 Dateien</small></div></div>
+</div>
+</div>
+<nav class="dock"><a><span class="c"><svg class="i"><use href="#i-home"/></svg></span>Heute</a><a><span class="c"><svg class="i"><use href="#i-list"/></svg></span>Listen</a><a><span class="c"><svg class="i"><use href="#i-pot"/></svg></span>Essen</a><a><span class="c"><svg class="i"><use href="#i-wallet"/></svg></span>Geld</a><a class="on"><span class="c"><svg class="i"><use href="#i-house"/></svg></span>Zuhause</a></nav>
+</div></div><figcaption>Zuhause mit Geräten</figcaption></figure>
+
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="dt">November</div>
+<h3>Geld</h3>
+<div class="money">CHF 84.20<small>Noemi schuldet dir aus der Abrechnung</small></div>
+<div class="stack">
+<div class="card plum"><span class="blob" style="--t:#D7A1E3"></span><b>Abrechnung</b><em>2 neu</em></div>
+<div class="card red"><span class="blob"></span><b>Fällig</b><em>4. Dez</em></div>
+<div class="card teal"><span class="blob"></span><b>Planung</b><em>67 %</em><p>CHF 2'140 von 3'200<small>Krankenkasse und Miete schon bezahlt</small></p></div>
+</div>
+<div class="rows">
+<div class="rw">Migros<span>Noemi · CHF 64.30</span></div>
+<div class="rw">Coop<span>Du · CHF 23.95</span></div>
+</div>
+</div>
+<nav class="dock"><a><span class="c"><svg class="i"><use href="#i-home"/></svg></span>Heute</a><a><span class="c"><svg class="i"><use href="#i-list"/></svg></span>Listen</a><a><span class="c"><svg class="i"><use href="#i-pot"/></svg></span>Essen</a><a class="on"><span class="c"><svg class="i"><use href="#i-wallet"/></svg></span>Geld</a><a><span class="c"><svg class="i"><use href="#i-house"/></svg></span>Zuhause</a></nav>
+</div></div><figcaption>Geld</figcaption></figure>
+<style>
+.d1 .seg{display:flex;gap:6px}
+.d1 .seg span{flex:1;text-align:center;border-radius:14px;padding:9px 0;font-size:13px;font-weight:600;background:#19191B;color:#CFCBC7}
+.d1 .seg span.on{background:#1F6670;color:#fff}
+.d1 .mode{border-radius:22px;background:#D23B33;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.d1 .mode b{font-size:17px;font-weight:700;display:block}
+.d1 .mode small{font-size:12px;opacity:.8}
+.d1 .mode .go{margin-left:auto;width:40px;height:40px;border-radius:50%;background:#fff;color:#D23B33;display:grid;place-items:center}
+.d1 .grp{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8D8A88;margin:2px 0 -4px 4px}
+.d1 .it{display:flex;align-items:center;gap:12px;background:#19191B;border-radius:16px;padding:8px 14px;font-size:14px}
+.d1 .it .ck{width:22px;height:22px;border-radius:50%;border:2px solid #3A3A3D;flex:none}
+.d1 .it small{margin-left:auto;color:#8D8A88;font-size:12px}
+.d1 .it.done{opacity:.45;text-decoration:line-through}
+.d1 .it.done .ck{background:#1F6670;border-color:#1F6670}
+.d1 .kk{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.d1 .kk span{border-radius:14px;padding:10px 12px;font:700 15px/1 system-ui,sans-serif}
+.d1 .days .card b{font-size:16px}
+.d1 .days .card .dd{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:11px;font-weight:700}
+.d1 .card.free{background:#19191B;border:1.5px dashed #3A3A3D;color:#8D8A88}
+</style>
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="dt">Migros-Liste · 7 offen</div>
+<h3>Listen</h3>
+<div class="seg"><span class="on">Einkauf 7</span><span>ToDo 3</span></div>
+<div class="mode"><div><b>Einkaufsmodus</b><small>Grosse Haken, Bildschirm bleibt an</small></div><span class="go"><svg class="i"><use href="#i-arrow"/></svg></span></div>
+<div class="grp">Gemüse</div>
+<div class="it"><span class="ck"></span>Kürbis<small>1 Stk</small></div>
+<div class="it"><span class="ck"></span>Zwiebeln<small>Noemi</small></div>
+<div class="grp">Kühlregal</div>
+<div class="it"><span class="ck"></span>Milch<small>2 l</small></div>
+<div class="it done"><span class="ck"></span>Eier<small>6 Stk</small></div>
+<div style="height:70px;flex:none"></div>
+</div>
+<nav class="dock"><a><span class="c"><svg class="i"><use href="#i-home"/></svg></span>Heute</a><a class="on"><span class="c"><svg class="i"><use href="#i-list"/></svg></span>Listen</a><a><span class="c"><svg class="i"><use href="#i-pot"/></svg></span>Essen</a><a><span class="c"><svg class="i"><use href="#i-wallet"/></svg></span>Geld</a><a><span class="c"><svg class="i"><use href="#i-house"/></svg></span>Zuhause</a></nav>
+</div></div><figcaption>Listen: Einkauf und ToDo</figcaption></figure>
+
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="dt">Woche 48 · 5 von 7 geplant</div>
+<h3>Essen</h3>
+<div class="chips"><span class="on">Woche</span><span>Kühlschrank 4</span><span>Ideen 23</span></div>
+<div class="stack days">
+<div class="card indigo"><span class="dd">Do</span><b>Curry mit Linsen</b></div>
+<div class="card free"><span class="dd">Fr</span><b>Noch frei</b></div>
+<div class="card teal"><span class="dd">Sa</span><b>Pizza</b><em>auswärts</em></div>
+<div class="card red"><span class="dd">So</span><b>Heute</b><em>18:30</em><p>Kürbisrisotto<small>Reis und Kürbis im Kühlschrank</small></p></div>
+</div>
+<div class="it" style="background:#6A2C78"><svg class="i"><use href="#i-dice"/></svg>Freie Abende auswürfeln</div>
+<div class="it"><svg class="i"><use href="#i-fridge"/></svg>Lasagne-Rest<small>noch 2 Tage</small></div>
+</div>
+<nav class="dock"><a><span class="c"><svg class="i"><use href="#i-home"/></svg></span>Heute</a><a><span class="c"><svg class="i"><use href="#i-list"/></svg></span>Listen</a><a class="on"><span class="c"><svg class="i"><use href="#i-pot"/></svg></span>Essen</a><a><span class="c"><svg class="i"><use href="#i-wallet"/></svg></span>Geld</a><a><span class="c"><svg class="i"><use href="#i-house"/></svg></span>Zuhause</a></nav>
+</div></div><figcaption>Essen: Wochenplan</figcaption></figure>
+</div>
+</section>
+<style>
+.d2 .screen{background:linear-gradient(180deg,#BFEFF1 0%,#E3F6F6 34%,#F2F5F5 62%);color:#0E3B3C;font-family:"Hanken Grotesk",system-ui,sans-serif}
+.d2 .sc{padding:12px 16px 0;display:flex;flex-direction:column;gap:14px}
+.d2 .loc{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+.d2 .loc .i{width:16px;height:16px}
+.d2 .rb{margin-left:auto;width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(14,59,60,.08)}
+.d2 h3{margin:0;font-size:27px;line-height:1.08;font-weight:600;letter-spacing:-.025em;text-wrap:balance}
+.d2 .search{display:flex;align-items:center;gap:10px;background:#fff;border-radius:999px;padding:12px 16px;font-size:13px;color:#6D8584}
+.d2 .cats{display:flex;gap:8px;margin-right:-16px;overflow:hidden}
+.d2 .cat{flex:none;width:62px;height:74px;border-radius:22px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:600}
+.d2 .cat .i{width:24px;height:24px;stroke-width:1.5}
+.d2 .cat.on{background:#8FE3E6}
+.d2 .plate{background:#fff;border-radius:26px;padding:8px 8px 14px;box-shadow:0 10px 30px -14px rgba(14,59,60,.25)}
+.d2 .pic{height:136px;border-radius:20px;background:url(img/risotto-hell.jpg) center 60%/cover}
+.d2 .pic.x::before{content:"";position:absolute;left:50%;bottom:-36px;width:200px;height:90px;margin-left:-100px;border-radius:50%;background:#FBFBF8;box-shadow:0 -4px 0 #E6ECEC inset}
+.d2 .pic.x::after{content:"";position:absolute;left:50%;bottom:6px;width:96px;height:42px;margin-left:-48px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#F6B15B,#E2852E 70%)}
+.d2 .plate b{display:block;font-size:17px;font-weight:600;margin:10px 8px 2px}
+.d2 .plate .m{display:flex;justify-content:space-between;font-size:12px;color:#6D8584;margin:0 8px}
+.d2 .plate .m strong{color:#0E3B3C;font-weight:600}
+.d2 .bar{position:absolute;left:14px;right:14px;bottom:14px;height:58px;border-radius:30px;background:rgba(255,255,255,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;justify-content:space-around;align-items:center;color:#8AA5A2;box-shadow:0 8px 26px -10px rgba(14,59,60,.3)}
+.d2 .bar .on{color:#0E3B3C}
+.d2 .bar .on .i{fill:#0E3B3C;stroke:#0E3B3C}
+.d2 .bar span{position:relative}
+.d2 .bar span.dot::after{content:"";position:absolute;top:-2px;right:-3px;width:7px;height:7px;border-radius:50%;background:#4F7CF0}
+.d2 .huge{font-size:42px;line-height:1.02;font-weight:600;letter-spacing:-.035em;margin:6px 0 0}
+.d2 .huge .pi{display:inline-grid;place-items:center;vertical-align:middle;height:44px;border-radius:24px;background:#8FE3E6;padding:0 18px;margin:0 2px}
+.d2 .huge .pi.w{background:#fff;width:44px;padding:0}
+.d2 .huge .pi .i{width:22px;height:22px}
+.d2 .dev{display:flex;flex-direction:column;gap:8px}
+.d2 .dv{display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:10px 12px}
+.d2 .dv .ic{width:38px;height:38px;border-radius:50%;background:#E3F6F6;display:grid;place-items:center}
+.d2 .dv.lit .ic{background:#0E3B3C;color:#8FE3E6}
+.d2 .dv b{font-size:14px;font-weight:600;display:block}
+.d2 .dv small{font-size:11px;color:#6D8584}
+.d2 .tg{margin-left:auto;width:42px;height:24px;border-radius:12px;background:#DCE6E5;position:relative}
+.d2 .tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.d2 .tg.on{background:#0E3B3C}.d2 .tg.on::after{left:21px;background:#8FE3E6}
+.d2 .btn{margin-left:auto;font-size:12px;font-weight:600;border-radius:999px;padding:7px 12px;background:#8FE3E6}
+.d2 .hd{background:#2FA3BE;color:#fff;padding:12px 16px 40px;display:flex;align-items:center;justify-content:space-between}
+.d2 .hd .rb{margin:0;color:#0E3B3C}
+.d2 .hd b{font-size:16px;font-weight:600}
+.d2 .sheet{background:#F7FAFA;border-radius:28px 28px 0 0;margin-top:-26px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;height:100%}
+.d2 .sheet h3{font-size:24px}
+.d2 .sheet .lead{font-size:13px;color:#6D8584;margin-top:-6px}
+.d2 .roll{display:flex;align-items:center;gap:8px;justify-content:center;background:#0E3B3C;color:#fff;border-radius:999px;padding:11px;font-size:13px;font-weight:600}
+.d2 .day{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:8px 12px}
+.d2 .day .d{width:36px;height:36px;border-radius:50%;background:#E3F6F6;display:grid;place-items:center;font-size:12px;font-weight:700}
+.d2 .day b{font-size:14px;font-weight:600}
+.d2 .day small{display:block;font-size:11px;color:#6D8584}
+.d2 .day.empty{background:transparent;border:1.5px dashed #BBD3D2;color:#6D8584}
+.d2 .day.now{background:#8FE3E6}.d2 .day.now .d{background:#0E3B3C;color:#fff}
+</style>
+<section class="dir d2">
+<div class="dir-head"><span class="letter">B</span><h2>Seeluft</h2><span class="ref">nach Referenz 2</span></div>
+<p class="why">Hell, luftig, ein Hauch Türkis von oben. Grosse ruhige Überschriften, Kategorien als weiche Kacheln mit Linien-Icons, Inhalte als Karten mit Bildfläche. Die Tab-Leiste schwebt milchig über dem Inhalt.</p>
+<div class="phones">
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="loc"><svg class="i"><use href="#i-house"/></svg>Unser Zuhause<svg class="i"><use href="#i-down"/></svg><span class="rb"><svg class="i"><use href="#i-bell"/></svg></span></div>
+<h3>Sonntag. Was steht heute an?</h3>
+<div class="search"><svg class="i"><use href="#i-search"/></svg>Menü, Artikel oder ToDo suchen</div>
+<div class="cats">
+<div class="cat on"><svg class="i"><use href="#i-pot"/></svg>Essen</div>
+<div class="cat"><svg class="i"><use href="#i-cart"/></svg>Einkauf</div>
+<div class="cat"><svg class="i"><use href="#i-check"/></svg>ToDo</div>
+<div class="cat"><svg class="i"><use href="#i-wallet"/></svg>Geld</div>
+<div class="cat"><svg class="i"><use href="#i-bulb"/></svg>Licht</div>
+</div>
+<div class="plate"><div class="pic"></div><b>Kürbisrisotto</b><div class="m"><span>Znacht · 18:30 · für 2</span><strong>2 Zutaten fehlen</strong></div></div>
+</div>
+<nav class="bar"><span class="on"><svg class="i"><use href="#i-home"/></svg></span><span class="dot"><svg class="i"><use href="#i-list"/></svg></span><span><svg class="i"><use href="#i-pot"/></svg></span><span><svg class="i"><use href="#i-wallet"/></svg></span><span><svg class="i"><use href="#i-house"/></svg></span></nav>
+</div></div><figcaption>Heute</figcaption></figure>
+
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="loc">Zuhause · 3 Geräte an<span class="rb"><svg class="i"><use href="#i-plus"/></svg></span></div>
+<p class="huge">Licht <span class="pi"><svg class="i"><use href="#i-bulb"/></svg></span> Kaffee <span class="pi w"><svg class="i"><use href="#i-coffee"/></svg></span> &amp; Ruhe <span class="pi w"><svg class="i"><use href="#i-robot"/></svg></span></p>
+<div class="dev">
+<div class="dv lit"><span class="ic"><svg class="i"><use href="#i-bulb"/></svg></span><div><b>Stehlampe</b><small>Wohnzimmer · 12 W</small></div><span class="tg on"></span></div>
+<div class="dv lit"><span class="ic"><svg class="i"><use href="#i-coffee"/></svg></span><div><b>Kaffeemaschine</b><small>Küche · aus in 24 Min</small></div><span class="tg on"></span></div>
+<div class="dv"><span class="ic"><svg class="i"><use href="#i-bulb"/></svg></span><div><b>Lichterkette</b><small>Balkon · ab 17:00</small></div><span class="tg"></span></div>
+<div class="dv"><span class="ic"><svg class="i"><use href="#i-robot"/></svg></span><div><b>Saugroboter</b><small>82 % · gestern gesaugt</small></div><span class="btn">Starten</span></div>
+</div>
+</div>
+<nav class="bar"><span><svg class="i"><use href="#i-home"/></svg></span><span class="dot"><svg class="i"><use href="#i-list"/></svg></span><span><svg class="i"><use href="#i-pot"/></svg></span><span><svg class="i"><use href="#i-wallet"/></svg></span><span class="on"><svg class="i"><use href="#i-house"/></svg></span></nav>
+</div></div><figcaption>Zuhause mit Geräten</figcaption></figure>
+
+<figure class="ph"><div class="phone"><div class="screen" style="background:#2FA3BE"><div class="island"></div><div class="sb" style="color:#fff"><span>9:41</span><i></i></div>
+<div class="hd"><span class="rb"><svg class="i"><use href="#i-left"/></svg></span><b>Wochenplan</b><span class="rb"><svg class="i"><use href="#i-fridge"/></svg></span></div>
+<div class="sheet">
+<h3>Woche 48</h3>
+<div class="lead">5 von 7 Abenden geplant</div>
+<div class="roll"><svg class="i"><use href="#i-dice"/></svg>Freie Abende auswürfeln</div>
+<div class="day"><span class="d">Do</span><div><b>Curry mit Linsen</b><small>aus den Ideen</small></div></div>
+<div class="day empty"><span class="d">Fr</span><div><b>Noch frei</b></div></div>
+<div class="day"><span class="d">Sa</span><div><b>Pizza</b><small>auswärts</small></div></div>
+<div class="day now"><span class="d">So</span><div><b>Kürbisrisotto</b><small>heute · aus dem Kühlschrank</small></div></div>
+</div>
+</div></div><figcaption>Essen, Wochenplan</figcaption></figure>
+<style>
+.d2 .seg{display:flex;background:rgba(255,255,255,.6);border-radius:999px;padding:4px}
+.d2 .seg span{flex:1;text-align:center;border-radius:999px;padding:8px 0;font-size:13px;font-weight:600;color:#6D8584}
+.d2 .seg span.on{background:#fff;color:#0E3B3C;box-shadow:0 2px 8px rgba(14,59,60,.08)}
+.d2 .itm{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:11px 14px;font-size:14px;font-weight:500}
+.d2 .itm .ck{width:22px;height:22px;border-radius:50%;border:2px solid #BBD3D2;flex:none}
+.d2 .itm small{margin-left:auto;font-size:12px;color:#6D8584;font-weight:400}
+.d2 .itm.done{color:#9AB0AE;text-decoration:line-through}
+.d2 .itm.done .ck{background:#8FE3E6;border-color:#8FE3E6}
+.d2 .cta{display:flex;align-items:center;justify-content:space-between;background:#0E3B3C;color:#fff;border-radius:999px;padding:6px 6px 6px 20px;font-size:14px;font-weight:600}
+.d2 .cta span{width:40px;height:40px;border-radius:50%;background:#8FE3E6;color:#0E3B3C;display:grid;place-items:center}
+.d2 .ring{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;background:#fff;border-radius:26px;padding:14px}
+.d2 .ring svg{width:96px;height:96px}
+.d2 .ring b{font-size:15px;font-weight:600;display:block}
+.d2 .ring small{font-size:12px;color:#6D8584;display:block;margin-top:2px}
+.d2 .lg{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:11px;color:#6D8584}
+.d2 .lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+</style>
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="loc"><svg class="i"><use href="#i-cart"/></svg>Listen<span class="rb"><svg class="i"><use href="#i-plus"/></svg></span></div>
+<h3 style="font-size:30px">7 Sachen für die Migros.</h3>
+<div class="seg"><span class="on">Einkauf</span><span>ToDo · 3</span><span>Karten</span></div>
+<div class="itm"><span class="ck"></span>Kürbis<small>Gemüse</small></div>
+<div class="itm"><span class="ck"></span>Milch, 2 l<small>Kühlregal</small></div>
+<div class="itm"><span class="ck"></span>Zwiebeln<small>von Noemi</small></div>
+<div class="itm done"><span class="ck"></span>Eier<small>Kühlregal</small></div>
+<div class="cta">Einkaufsmodus starten<span><svg class="i"><use href="#i-arrow"/></svg></span></div>
+</div>
+<nav class="bar"><span><svg class="i"><use href="#i-home"/></svg></span><span class="on"><svg class="i"><use href="#i-list"/></svg></span><span><svg class="i"><use href="#i-pot"/></svg></span><span><svg class="i"><use href="#i-wallet"/></svg></span><span><svg class="i"><use href="#i-house"/></svg></span></nav>
+</div></div><figcaption>Listen: Einkauf</figcaption></figure>
+
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="loc"><svg class="i"><use href="#i-wallet"/></svg>Geld · November<span class="rb"><svg class="i"><use href="#i-plus"/></svg></span></div>
+<p class="huge" style="font-size:34px">Noemi schuldet dir <span class="pi"><svg class="i"><use href="#i-wallet"/></svg></span> 84.20</p>
+<div class="ring">
+<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="none" stroke="#E3F6F6" stroke-width="14"/><circle cx="50" cy="50" r="38" fill="none" stroke="#0E3B3C" stroke-width="14" stroke-dasharray="120 239" transform="rotate(-90 50 50)" stroke-linecap="round"/><circle cx="50" cy="50" r="38" fill="none" stroke="#8FE3E6" stroke-width="14" stroke-dasharray="38 239" stroke-dashoffset="-126" transform="rotate(-90 50 50)" stroke-linecap="round"/><text x="50" y="55" text-anchor="middle" font-size="16" font-weight="600" fill="#0E3B3C" font-family="Hanken Grotesk,sans-serif">67 %</text></svg>
+<div><b>Planung</b><small>CHF 2'140 von 3'200 verplant</small>
+<div class="lg"><span><i style="background:#0E3B3C"></i>Fixkosten 1'580</span><span><i style="background:#8FE3E6"></i>Rechnungen 560</span></div></div>
+</div>
+<div class="dv"><span class="ic"><svg class="i"><use href="#i-cart"/></svg></span><div><b>Migros</b><small>Noemi · gestern</small></div><span class="btn" style="background:#E3F6F6">64.30</span></div>
+<div class="dv"><span class="ic"><svg class="i"><use href="#i-cal"/></svg></span><div><b>Krankenkasse</b><small>fällig 4. Dezember</small></div><span class="btn">Bezahlt</span></div>
+</div>
+<nav class="bar"><span><svg class="i"><use href="#i-home"/></svg></span><span><svg class="i"><use href="#i-list"/></svg></span><span><svg class="i"><use href="#i-pot"/></svg></span><span class="on"><svg class="i"><use href="#i-wallet"/></svg></span><span><svg class="i"><use href="#i-house"/></svg></span></nav>
+</div></div><figcaption>Geld: Abrechnung und Planung</figcaption></figure>
+</div>
+</section>
+<style>
+.d3 .screen{background:#F5E98A;color:#0F3D35;font-family:"Bricolage Grotesque",system-ui,sans-serif}
+.d3 .sc{padding:12px 16px 0;display:flex;flex-direction:column;gap:10px}
+.d3 .top{display:flex;align-items:center;gap:8px;font-size:13px}
+.d3 .rb{width:38px;height:38px;border-radius:50%;background:#FFFDF0;display:grid;place-items:center}
+.d3 .top .rb:first-of-type{margin-left:auto}
+.d3 h3{margin:-4px 0 0;font-size:36px;line-height:.95;font-weight:800;letter-spacing:-.035em}
+.d3 .wave{height:26px;margin:-4px -16px 0}
+.d3 .chips{display:flex;gap:14px;font-size:13px;font-weight:600;align-items:center;white-space:nowrap;overflow:hidden}
+.d3 .chips .on{background:#FFFDF0;border-radius:999px;padding:5px 12px;display:flex;align-items:center;gap:6px}
+.d3 .chips .on::before{content:"";width:7px;height:7px;border-radius:50%;background:#46D36B}
+.d3 .forest{background:#0F3D35;color:#FFFDF0;border-radius:26px;padding:16px}
+.d3 .forest .lb{font-size:12px;opacity:.7;display:flex;justify-content:space-between}
+.d3 .forest .lb span{color:#46D36B;opacity:1;font-weight:600}
+.d3 .forest b{display:block;font-size:24px;font-weight:700;letter-spacing:-.02em;margin:2px 0 8px}
+.d3 .stp{display:flex;align-items:center;gap:10px;font-size:13px}
+.d3 .stp .c{width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,253,240,.4);display:grid;place-items:center}
+.d3 .stp .n{font-size:20px;font-weight:700;min-width:40px;text-align:center;background:rgba(255,253,240,.1);border-radius:14px;padding:3px 10px}
+.d3 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.d3 .lil{background:#CDBDF6;border-radius:24px;padding:14px;min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
+.d3 .crm{background:#FFFDF0;border-radius:24px;padding:14px;min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
+.d3 .lil b,.d3 .crm b{font-size:18px;font-weight:700;line-height:1.05}
+.d3 small{font-size:11px;opacity:.75;display:block}
+.d3 .big{font-size:30px;font-weight:800;letter-spacing:-.03em}
+.d3 .tg{width:40px;height:22px;border-radius:11px;background:#0F3D35;position:relative;flex:none}
+.d3 .tg::after{content:"";position:absolute;top:3px;left:21px;width:16px;height:16px;border-radius:50%;background:#46D36B}
+.d3 .tg.off{background:rgba(15,61,53,.18)}.d3 .tg.off::after{left:3px;background:#FFFDF0}
+.d3 .strip{display:flex;align-items:center;gap:10px;background:#FFFDF0;border-radius:20px;padding:10px 14px;font-size:13px}
+.d3 .strip b{font-weight:700}
+.d3 .strip span{margin-left:auto;font-size:12px;opacity:.7}
+.d3 .hd{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:700}
+.d3 .devs{display:flex;gap:8px;overflow:hidden;margin-right:-16px}
+.d3 .dv{flex:none;width:62px;height:66px;border-radius:18px;background:#FFFDF0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px;font-weight:600}
+.d3 .dv.on{background:#0F3D35;color:#FFFDF0}
+.d3 .bar{display:flex;align-items:center;gap:10px;background:#0F3D35;color:#FFFDF0;border-radius:20px;padding:12px 14px}
+.d3 .bar b{font-size:15px;font-weight:700;display:block}
+.d3 .bar .st{margin-left:auto;font-size:11px;color:#46D36B;font-weight:700;display:flex;align-items:center;gap:8px}
+.d3 .bar .tg{background:rgba(255,253,240,.15)}
+.d3 .gauge{background:#FFFDF0;border-radius:26px;padding:12px 14px 14px;position:relative}
+.d3 .gauge svg{display:block;width:100%;height:auto}
+.d3 .gauge .ctr{position:absolute;left:0;right:0;top:66px;text-align:center}
+.d3 .gauge .ctr b{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.d3 .gauge .ctr small{opacity:.6}
+.d3 .gauge .pm{display:flex;justify-content:space-between;margin-top:-26px}
+.d3 .gauge .pm span{width:34px;height:34px;border-radius:50%;background:#0F3D35;color:#FFFDF0;display:grid;place-items:center}
+.d3 .gauge .auto{position:absolute;top:12px;left:14px;font-size:11px;font-weight:700;background:#0F3D35;color:#FFFDF0;border-radius:999px;padding:3px 10px}
+.d3 .chart{background:#0F3D35;color:#FFFDF0;border-radius:26px;padding:14px}
+.d3 .chart .lb{display:flex;justify-content:space-between;font-size:12px;opacity:.8}
+.d3 .chart .lb b{font-size:18px;opacity:1}
+.d3 .chart svg{width:100%;height:auto;display:block;margin-top:6px}
+.d3 .lg{display:flex;gap:12px;font-size:11px;opacity:.8;margin-top:4px}
+.d3 .lg i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#46D36B}
+.d3 .lg i.l{background:#CDBDF6}
+.d3 .nav{position:absolute;left:14px;right:14px;bottom:14px;height:58px;border-radius:30px;background:#0F3D35;display:flex;justify-content:space-around;align-items:center;color:rgba(255,253,240,.55)}
+.d3 .nav .on{color:#0F3D35;background:#46D36B;border-radius:50%;width:42px;height:42px;display:grid;place-items:center}
+</style>
+<section class="dir d3">
+<div class="dir-head"><span class="letter">C</span><h2>Zitrone &amp; Tanne</h2><span class="ref">nach Referenz 3</span></div>
+<p class="why">Mutig und fröhlich: zitronengelber Grund, tannengrüne Karten, Flieder als zweite Farbe, Leuchtgrün nur für «an». Eine Schrift mit Charakter, dicke Titel. Die Geräte bekommen echte Bedienelemente wie Drehregler und Schalter.</p>
+<div class="phones">
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="top">Hoi zäme<span class="rb"><svg class="i"><use href="#i-bell"/></svg></span><span class="rb"><svg class="i"><use href="#i-menu"/></svg></span></div>
+<h3>Was gibt’s heute?</h3>
+<svg class="wave" viewBox="0 0 300 26" preserveAspectRatio="none"><path d="M0 14 C40 2 70 24 110 13 S180 2 220 14 S270 22 300 10" fill="none" stroke="#46D36B" stroke-width="5" stroke-linecap="round"/></svg>
+<div class="chips"><span class="on">Alles</span><span>Küche</span><span>Wohnzimmer</span><span>Balkon</span></div>
+<div class="forest"><div class="lb">Znacht · 18:30<span>geplant</span></div><b>Kürbisrisotto</b>
+<div class="stp"><span class="c"><svg class="i"><use href="#i-minus"/></svg></span><span class="n">2</span><span class="c"><svg class="i"><use href="#i-plus"/></svg></span>Portionen</div></div>
+<div class="duo">
+<div class="lil"><div style="display:flex;justify-content:space-between"><span class="big">3</span><span class="tg off"></span></div><div><b>ToDo</b><small>Steuer-Belege sammeln</small></div></div>
+<div class="crm"><span class="big">7</span><div><b>Einkauf</b><small>Milch, Eier, Kürbis …</small></div></div>
+</div>
+<div class="strip"><svg class="i"><use href="#i-trash"/></svg><b>Karton</b><span>morgen 7:00</span></div>
+</div>
+<nav class="nav"><span class="on"><svg class="i"><use href="#i-home"/></svg></span><svg class="i"><use href="#i-list"/></svg><svg class="i"><use href="#i-pot"/></svg><svg class="i"><use href="#i-wallet"/></svg><svg class="i"><use href="#i-house"/></svg></nav>
+</div></div><figcaption>Heute</figcaption></figure>
+
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="hd"><span class="rb"><svg class="i"><use href="#i-left"/></svg></span>Küche<span class="rb"><svg class="i"><use href="#i-menu"/></svg></span></div>
+<div class="devs">
+<div class="dv on"><svg class="i"><use href="#i-coffee"/></svg>Kaffee</div>
+<div class="dv"><svg class="i"><use href="#i-bulb"/></svg>Lampe</div>
+<div class="dv"><svg class="i"><use href="#i-robot"/></svg>Sauger</div>
+<div class="dv"><svg class="i"><use href="#i-bulb"/></svg>Kette</div>
+<div class="dv"><svg class="i"><use href="#i-plus"/></svg>Neu</div>
+</div>
+<div class="bar"><div><b>Kaffeemaschine</b><small>seit 12 Min an</small></div><span class="st">AN<span class="tg"></span></span></div>
+<div class="gauge"><span class="auto">Auto-Aus ●</span>
+<svg viewBox="0 0 240 130"><path d="M24 120 A96 96 0 0 1 216 120" fill="none" stroke="#E5E0C8" stroke-width="22" stroke-dasharray="2 5"/><path d="M24 120 A96 96 0 0 1 149.7 28.7" fill="none" stroke="#0F3D35" stroke-width="22" stroke-dasharray="2 5"/><circle cx="149.7" cy="28.7" r="7" fill="#46D36B" stroke="#FFFDF0" stroke-width="3"/></svg>
+<div class="ctr"><b>18</b><small>Min bis aus</small></div>
+<div class="pm"><span><svg class="i"><use href="#i-minus"/></svg></span><span><svg class="i"><use href="#i-plus"/></svg></span></div>
+</div>
+<div class="duo">
+<div class="lil" style="min-height:84px"><small>Heute</small><b>0.21 kWh</b></div>
+<div class="crm" style="min-height:84px"><small>Zeitplan</small><b>Mo–Fr 6:45</b></div>
+</div>
+</div>
+</div></div><figcaption>Gerät: Kaffeemaschine</figcaption></figure>
+
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="hd"><span class="rb"><svg class="i"><use href="#i-left"/></svg></span>Geld<span class="rb"><svg class="i"><use href="#i-cal"/></svg></span></div>
+<div class="chart"><div class="lb"><span>Ausgaben November</span><b>CHF 1'286</b></div>
+<svg viewBox="0 0 260 120"><g stroke="rgba(255,253,240,.12)"><path d="M0 30H260M0 60H260M0 90H260"/></g><path d="M0 92 C30 80 45 60 70 66 S110 40 135 48 S180 20 205 32 S240 30 260 22" fill="none" stroke="#46D36B" stroke-width="3"/><path d="M0 70 C30 76 50 90 75 84 S120 70 140 76 S190 86 215 70 S245 64 260 66" fill="none" stroke="#CDBDF6" stroke-width="3"/><line x1="205" y1="10" x2="205" y2="118" stroke="#FFFDF0" stroke-width="1"/><circle cx="205" cy="32" r="5" fill="#FFFDF0"/><g fill="rgba(255,253,240,.6)" font-size="9" font-family="Bricolage Grotesque,sans-serif"><text x="4" y="116">KW 45</text><text x="78" y="116">KW 46</text><text x="150" y="116">KW 47</text><text x="214" y="116">KW 48</text></g></svg>
+<div class="lg"><span><i></i>Du</span><span><i class="l"></i>Noemi</span></div></div>
+<div class="strip"><svg class="i"><use href="#i-wallet"/></svg><div><b>Abrechnung</b><small>Noemi schuldet dir</small></div><span style="font-size:16px;font-weight:800;opacity:1">84.20</span></div>
+<div class="duo">
+<div class="lil" style="min-height:96px"><small>Planung</small><b>67 % verplant</b></div>
+<div class="crm" style="min-height:96px"><small>Fällig 4. Dez</small><b>Krankenkasse</b></div>
+</div>
+</div>
+<nav class="nav"><svg class="i"><use href="#i-home"/></svg><svg class="i"><use href="#i-list"/></svg><svg class="i"><use href="#i-pot"/></svg><span class="on"><svg class="i"><use href="#i-wallet"/></svg></span><svg class="i"><use href="#i-house"/></svg></nav>
+</div></div><figcaption>Geld</figcaption></figure>
+<style>
+.d3 .itm{display:flex;align-items:center;gap:12px;background:#FFFDF0;border-radius:18px;padding:11px 14px;font-size:14px;font-weight:600}
+.d3 .itm .ck{width:22px;height:22px;border-radius:7px;border:2px solid #0F3D35;flex:none}
+.d3 .itm small{margin-left:auto;font-weight:400;opacity:.65;font-size:12px;display:inline}
+.d3 .itm.done{opacity:.5;text-decoration:line-through}
+.d3 .itm.done .ck{background:#46D36B;border-color:#46D36B}
+.d3 .go{display:flex;align-items:center;gap:10px;background:#0F3D35;color:#FFFDF0;border-radius:24px;padding:12px 12px 12px 16px}
+.d3 .go b{font-size:16px;font-weight:700;display:block}
+.d3 .go .pl{margin-left:auto;width:72px;height:40px;border-radius:20px;background:#46D36B;color:#0F3D35;display:grid;place-items:center}
+.d3 .week{display:flex;justify-content:space-between}
+.d3 .week span{width:34px;height:52px;border-radius:17px;background:#FFFDF0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:600;gap:3px}
+.d3 .week span i{width:6px;height:6px;border-radius:50%;background:#0F3D35;font-style:normal}
+.d3 .week span.free i{background:transparent;border:1.5px solid #0F3D35}
+.d3 .week span.on{background:#0F3D35;color:#FFFDF0}.d3 .week span.on i{background:#46D36B}
+.d3 .pic{height:104px;border-radius:18px;margin:0 0 10px;background:url(img/risotto-gruen.jpg) center/cover}
+.d3 .dimg{height:50px;width:auto;margin:-8px 0 -4px -6px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}
+.d3 .fr{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;padding:6px 0;border-bottom:1px solid rgba(15,61,53,.12)}
+.d3 .fr:last-child{border:0}
+.d3 .fr small{margin-left:auto;display:inline}
+.d3 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.d3 .tl{border-radius:24px;padding:12px 14px;height:106px;display:flex;flex-direction:column;justify-content:space-between;background:#FFFDF0}
+.d3 .tl.f{background:#0F3D35;color:#FFFDF0}.d3 .tl.l{background:#CDBDF6}
+.d3 .tl .row{display:flex;justify-content:space-between;align-items:center}
+.d3 .tl b{font-size:16px;font-weight:700;display:block}
+.d3 .tl.f .tg{background:rgba(255,253,240,.15)}
+.d3 .ph-doc{display:flex;align-items:center;gap:10px;border:2px dashed rgba(15,61,53,.35);border-radius:20px;padding:12px 14px;font-size:13px}
+.d3 .ph-doc b{font-weight:700;display:block}
+</style>
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="top">Listen<span class="rb"><svg class="i"><use href="#i-plus"/></svg></span><span class="rb"><svg class="i"><use href="#i-menu"/></svg></span></div>
+<h3>7 Sachen einkaufen</h3>
+<div class="chips"><span class="on">Einkauf</span><span>ToDo 3</span><span>Kundenkarten</span></div>
+<div class="go"><div><b>Einkaufsmodus</b><small>Grosse Haken im Laden</small></div><span class="pl"><svg class="i"><use href="#i-play"/></svg></span></div>
+<div class="itm"><span class="ck"></span>Kürbis<small>Gemüse</small></div>
+<div class="itm"><span class="ck"></span>Milch, 2 l<small>Kühlregal</small></div>
+<div class="itm"><span class="ck"></span>Zwiebeln<small>Noemi</small></div>
+<div class="itm done"><span class="ck"></span>Eier<small>Kühlregal</small></div>
+</div>
+<nav class="nav"><svg class="i"><use href="#i-home"/></svg><span class="on"><svg class="i"><use href="#i-list"/></svg></span><svg class="i"><use href="#i-pot"/></svg><svg class="i"><use href="#i-wallet"/></svg><svg class="i"><use href="#i-house"/></svg></nav>
+</div></div><figcaption>Listen: Einkauf</figcaption></figure>
+
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="top">Woche 48<span class="rb"><svg class="i"><use href="#i-dice"/></svg></span><span class="rb"><svg class="i"><use href="#i-plus"/></svg></span></div>
+<div class="week"><span>Mo<i></i></span><span>Di<i></i></span><span>Mi<i></i></span><span>Do<i></i></span><span class="free">Fr<i></i></span><span>Sa<i></i></span><span class="on">So<i></i></span></div>
+<div class="forest"><div class="pic" role="img" aria-label="Kürbisrisotto"></div><div class="lb">Heute · 18:30<span>aus dem Kühlschrank</span></div><b style="margin-bottom:0">Kürbisrisotto</b></div>
+<div class="lil" style="min-height:0;flex-direction:row;align-items:center;gap:10px"><svg class="i"><use href="#i-dice"/></svg><b style="font-size:15px">Freitag ist noch frei: auswürfeln</b></div>
+<div class="crm" style="min-height:0;gap:2px">
+<div class="fr"><svg class="i"><use href="#i-fridge"/></svg>Lasagne-Rest<small>noch 2 Tage</small></div>
+<div class="fr"><svg class="i"><use href="#i-fridge"/></svg>Kürbis, halb<small>noch 4 Tage</small></div>
+</div>
+</div>
+<nav class="nav"><svg class="i"><use href="#i-home"/></svg><svg class="i"><use href="#i-list"/></svg><span class="on"><svg class="i"><use href="#i-pot"/></svg></span><svg class="i"><use href="#i-wallet"/></svg><svg class="i"><use href="#i-house"/></svg></nav>
+</div></div><figcaption>Essen: Woche und Kühlschrank</figcaption></figure>
+
+<figure class="ph"><div class="phone"><div class="screen"><div class="island"></div><div class="sb"><span>9:41</span><i></i></div>
+<div class="sc">
+<div class="top">3 Geräte an<span class="rb"><svg class="i"><use href="#i-plus"/></svg></span><span class="rb"><svg class="i"><use href="#i-menu"/></svg></span></div>
+<h3>Zuhause</h3>
+<div class="chips"><span class="on">Alle</span><span>Küche</span><span>Wohnzimmer</span><span>Balkon</span></div>
+<div class="tiles">
+<div class="tl f"><div class="row"><img class="dimg" src="img/kaffee-hell.png" alt=""><span class="tg"></span></div><div><b>Kaffee</b><small>aus in 18 Min</small></div></div>
+<div class="tl l"><div class="row"><img class="dimg" src="img/lampe.png" alt=""><span class="tg"></span></div><div><b>Stehlampe</b><small>Wohnzimmer · 12 W</small></div></div>
+<div class="tl"><div class="row"><svg class="i"><use href="#i-bulb"/></svg><span class="tg off"></span></div><div><b>Lichterkette</b><small>Balkon · ab 17:00</small></div></div>
+<div class="tl"><div class="row"><img class="dimg" src="img/sauger.png" alt=""><small style="display:inline">82 %</small></div><div><b>Saugroboter</b><small>Station · starten</small></div></div>
+</div>
+<div class="ph-doc"><svg class="i"><use href="#i-folder"/></svg><div><b>Dokumente</b><small>Platzhalter für iCloud-Ordner</small></div></div>
+</div>
+<nav class="nav"><svg class="i"><use href="#i-home"/></svg><svg class="i"><use href="#i-list"/></svg><svg class="i"><use href="#i-pot"/></svg><svg class="i"><use href="#i-wallet"/></svg><span class="on"><svg class="i"><use href="#i-house"/></svg></span></nav>
+</div></div><figcaption>Zuhause: Geräte, Abfall, Dokumente</figcaption></figure>
+</div>
+</section>
+<section class="notes">
+<div><h3>Nächster Schritt</h3><p>Sag mir, welche Richtung es wird oder was du von welcher übernehmen möchtest. Danach mache ich die Feinarbeit mit Dunkel-/Hellmodus und baue die App in haushalt_2.0 auf.</p></div>
+<div><h3>Bilder</h3><p>Menüfotos und Geräte sind mit Higgsfield erzeugt (6 Bilder). In der echten App kämen Menüfotos aus euren Ideen oder würden pro Menü erzeugt.</p></div>
+</section>
+</div>
