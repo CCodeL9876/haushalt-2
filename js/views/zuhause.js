@@ -13,8 +13,8 @@ import { dayLabel, nextPickups, openWaste } from '../waste.js';
 // Art → Bild oder Symbol; «start» = Saugroboter: Antippen startet, kein Ein/Aus
 const KINDS = {
   lamp: { label: 'Lampe', img: 'assets/devices/lampe.png' },
-  light: { label: 'Licht / Lichterkette', icon: 'bulb' },
-  neon: { label: 'Neonlicht (pink)', img: 'assets/devices/neon.png' },
+  light: { label: 'Lichterkette / Neonlicht', img: 'assets/devices/neon.png' },
+  neon: { label: 'Neonlicht (pink)', img: 'assets/devices/neon.png', hidden: true }, // früher eigene Art, gleiches Bild
   coffee: { label: 'Kaffeemaschine', img: 'assets/devices/kaffee.png' },
   vacuum: { label: 'Saugroboter', img: 'assets/devices/sauger.png', start: true },
   plug: { label: 'Steckdose', icon: 'power' },
@@ -42,7 +42,7 @@ function runShortcut(name) {
   setTimeout(() => { location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(name)}`; }, 60);
 }
 
-const kindOptions = (cur) => Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(v.label)}</option>`).join('');
+const kindOptions = (cur) => Object.entries(KINDS).filter(([k, v]) => !v.hidden || k === cur).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(v.label)}</option>`).join('');
 
 function deviceFields(d) {
   const id = esc(d.id);
