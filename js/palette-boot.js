@@ -5,8 +5,8 @@ try {
   var theme = localStorage.getItem('haushalt.theme');
   if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
   // App-Symbol (App-Einstellungen → App-Symbol): iOS übernimmt es beim Hinzufügen zum Home-Bildschirm
-  var appIcon = localStorage.getItem('haushalt.icon') || 'schluessel';
-  if (appIcon !== 'schluessel') haushaltAppIcon(appIcon);
+  var appIcon = localStorage.getItem('haushalt.icon') || 'huesli';
+  if (appIcon !== 'huesli') haushaltAppIcon(appIcon);
 } catch (e) { /* privates Fenster: Standard-Design */ }
 
 // Symbol für Home-Bildschirm und Browser-Tab setzen ('haus' = früheres Symbol)
@@ -14,7 +14,10 @@ function haushaltAppIcon(id) {
   var touch = document.querySelector('link[rel="apple-touch-icon"]');
   var fav = document.querySelector('link[rel="icon"]');
   if (touch) touch.href = id === 'haus' ? 'assets/icon-180.png' : 'assets/icon-' + id + '-180.png';
-  if (fav) fav.href = id === 'haus' ? 'assets/favicon.svg' : 'assets/favicon-' + id + '.svg';
+  if (fav) {
+    fav.href = id === 'haus' ? 'assets/favicon.svg' : id === 'huesli' ? 'assets/favicon-huesli.png' : 'assets/favicon-' + id + '.svg';
+    fav.type = id === 'huesli' ? 'image/png' : 'image/svg+xml';
+  }
 }
 
 // Statusleiste (Uhr, Akku) der App vom Home-Bildschirm: Im dunklen Modus durchsichtig, damit der dunkle Hintergrund

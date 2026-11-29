@@ -6,7 +6,7 @@
   "background_color": "#F5E98A",
   "theme_color": "#F5E98A",
   "icons": [
-    { "src": "assets/icon-schluessel-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "assets/icon-schluessel-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "assets/icon-huesli-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "assets/icon-huesli-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }

@@ -46,12 +46,12 @@ const themeHtml = () => {
     <button type="button" class="seg-btn" data-sheet-action="theme" data-id="${id}" aria-pressed="${id === cur}">${label}</button>`).join('');
 };
 
-// App-Symbol pro Gerät (js/palette-boot.js setzt es beim Start): Schlüssel (Standard), Einkaufstasche, früheres Haus
+// App-Symbol pro Gerät (js/palette-boot.js setzt es beim Start): Hüsli (Standard, mit Higgsfield erzeugt), Schlüssel, Einkaufstasche, früheres Haus
 const ICON_KEY = 'haushalt.icon';
-const APP_ICONS = [['schluessel', 'Schlüssel', 'assets/favicon-schluessel.svg'], ['tasche', 'Einkaufstasche', 'assets/favicon-tasche.svg'], ['haus', 'Haus (bisher)', 'assets/favicon.svg']];
+const APP_ICONS = [['huesli', 'Hüsli', 'assets/icon-huesli-180.png'], ['schluessel', 'Schlüssel', 'assets/favicon-schluessel.svg'], ['tasche', 'Einkaufstasche', 'assets/favicon-tasche.svg'], ['haus', 'Haus (bisher)', 'assets/favicon.svg']];
 const appIconHtml = () => {
-  let cur = 'schluessel';
-  try { cur = localStorage.getItem(ICON_KEY) || 'schluessel'; } catch { /* privates Fenster */ }
+  let cur = 'huesli';
+  try { cur = localStorage.getItem(ICON_KEY) || 'huesli'; } catch { /* privates Fenster */ }
   return APP_ICONS.map(([id, name, src]) => `
     <button type="button" class="icon-btn-pick" data-sheet-action="appIcon" data-id="${id}" aria-pressed="${id === cur}">
       <img src="${src}" alt="" width="52" height="52"><span>${name}</span>
