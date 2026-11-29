@@ -95,7 +95,9 @@ function openSetup() {
 function deviceHtml(d) {
   const k = kindOf(d);
   const sc = shortcuts[d.id];
-  const pic = k.img ? `<img class="dev-img" src="${k.img}" alt="">` : icon(k.icon);
+  // Name verrät das Bild, auch wenn die Art nicht passt (z. B. «Neonschlange» als Steckdose erfasst)
+  const img = /neon/i.test(d.name) ? KINDS.neon.img : k.img;
+  const pic = img ? `<img class="dev-img" src="${img}" alt="">` : icon(k.icon);
   if (k.start) {
     return `
       <button type="button" class="dev k-${esc(d.kind)}" data-action="startDevice" data-id="${esc(d.id)}">
@@ -106,7 +108,7 @@ function deviceHtml(d) {
   const on = !!devState[d.id];
   const info = [d.room, on ? 'an' : 'aus', sc ? `Kurzbefehl «${sc}»` : ''].filter(Boolean).join(' · ');
   return `
-    <button type="button" class="dev k-${esc(d.kind)}${on ? ' is-on' : ''}" data-action="toggleDevice" data-id="${esc(d.id)}" aria-pressed="${on}">
+    <button type="button" class="dev k-${esc(d.kind)}${/neon/i.test(d.name) ? ' is-neon' : ''}${on ? ' is-on' : ''}" data-action="toggleDevice" data-id="${esc(d.id)}" aria-pressed="${on}">
       <span class="dev-top">${pic}<span class="sw" aria-hidden="true"></span></span>
       <span><b>${esc(d.name)}</b><small>${esc(info)}</small></span>
     </button>`;
