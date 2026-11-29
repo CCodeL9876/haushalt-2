@@ -89,6 +89,19 @@ async function testSync() {
   eq('Abgleich: «Draussen» nicht mehr in der Hauptzeile', r.db.get('settings/main')?.data?.wasteOut, undefined);
   localStorage.removeItem(`haushalt.cache.${r.key}`);
 
+  // Geräte (Zuhause) in eigener Zeile – kommen auch bei einem anderen Gerät an
+  r = fakeRemote(base);
+  await startShared(r, 'Test');
+  const dev = [{ id: 'lampe', name: 'Stehlampe', room: 'Wohnzimmer', kind: 'lamp' }];
+  update((s) => { s.settings.devices = dev; });
+  await pull();
+  eq('Geräte: in eigener Zeile', r.db.get('settings/devices')?.data, { value: dev });
+  eq('Geräte: nicht in der Hauptzeile', r.db.get('settings/main')?.data?.devices, undefined);
+  r.db.set('settings/devices', { collection: 'settings', id: 'devices', data: { value: [...dev, { id: 'x', name: 'Leselampe', room: '', kind: 'plug' }] } });
+  await pull();
+  eq('Geräte: Änderung eines anderen Geräts kommt an', state.settings.devices.map((d) => d.name), ['Stehlampe', 'Leselampe']);
+  localStorage.removeItem(`haushalt.cache.${r.key}`);
+
   // Hochladen scheitert (Moneyflow ohne SQL) – Änderungen der anderen kommen trotzdem an, die eigene bleibt
   r = fakeRemote(base, 'flow');
   await startShared(r, 'Test');

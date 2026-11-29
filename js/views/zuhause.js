@@ -1,75 +1,113 @@
-// Zuhause: Geräte (smarte Stecker, Kaffeemaschine, Saugroboter), Abfuhr und Dokumente.
-// Schalten über Apple-Kurzbefehle: pro Gerät lässt sich ein Kurzbefehl hinterlegen (nur auf diesem iPhone, die Namen
-// können je Handy anders sein). Antippen startet ihn über shortcuts://run-shortcut. Den echten Zustand kennt die App
-// so nicht – sie merkt sich, was zuletzt getippt wurde. Geräte ohne Kurzbefehl sind Vorschau. Echter Zustand/Verbrauch
-// bräuchte eine Brücke im Heimnetz (myStrom lokal, Hombli über Tuya), die über Supabase mit der App redet.
+// Zuhause: Geräte, Abfuhr und Dokumente.
+// Geräte: für den ganzen Haushalt in state.settings.devices = [{ id, name, room, kind }] (eigene Zeile, js/store.js),
+// unter «Einrichten» anpassbar. Ohne Eintrag gelten die Beispielgeräte unten.
+// Schalten über Apple-Kurzbefehle: pro Gerät ein Kurzbefehl, nur auf diesem iPhone (die Namen können je Handy anders
+// sein). Antippen startet ihn über shortcuts://run-shortcut. Den echten Zustand kennt die App so nicht – sie merkt sich,
+// was auf diesem iPhone zuletzt getippt wurde. Echter Zustand/Verbrauch bräuchte eine Brücke im Heimnetz.
 // Dokumente: Platzhalter für die geteilten iCloud-Ordner.
 
-import { refresh } from '../store.js';
+import { refresh, state, uid, update } from '../store.js';
 import { esc, icon, openSheet, toast } from '../ui.js';
 import { dayLabel, nextPickups, openWaste } from '../waste.js';
 
-const DEVICES = [
-  { id: 'kaffee', kind: 'coffee', name: 'Kaffeemaschine', room: 'Küche', img: 'assets/devices/kaffee.png', on: 'an · aus in 30 Min', off: 'aus' },
-  { id: 'lampe', kind: 'lamp', name: 'Stehlampe', room: 'Wohnzimmer', img: 'assets/devices/lampe.png', on: 'an · 12 W', off: 'aus' },
-  { id: 'kette', kind: 'lamp', name: 'Lichterkette', room: 'Balkon', icon: 'bulb', on: 'an · bis 23 Uhr', off: 'aus · ab 17 Uhr' },
+// Art → Bild oder Symbol; «start» = Saugroboter: Antippen startet, kein Ein/Aus
+const KINDS = {
+  lamp: { label: 'Lampe', img: 'assets/devices/lampe.png' },
+  light: { label: 'Licht / Lichterkette', icon: 'bulb' },
+  coffee: { label: 'Kaffeemaschine', img: 'assets/devices/kaffee.png' },
+  vacuum: { label: 'Saugroboter', img: 'assets/devices/sauger.png', start: true },
+  plug: { label: 'Steckdose', icon: 'power' },
+};
+const DEFAULT_DEVICES = [
+  { id: 'kaffee', name: 'Kaffeemaschine', room: 'Küche', kind: 'coffee' },
+  { id: 'lampe', name: 'Stehlampe', room: 'Wohnzimmer', kind: 'lamp' },
+  { id: 'kette', name: 'Lichterkette', room: 'Balkon', kind: 'light' },
+  { id: 'sauger', name: 'Saugroboter', room: 'Wohnzimmer', kind: 'vacuum' },
 ];
-const VACUUM = { id: 'sauger', name: 'Saugroboter', room: 'Wohnzimmer', img: 'assets/devices/sauger.png', battery: 82 };
-const ROOMS = ['Alle', 'Küche', 'Wohnzimmer', 'Balkon'];
+const devices = () => state.settings.devices || DEFAULT_DEVICES;
+const kindOf = (d) => KINDS[d.kind] || KINDS.plug;
 
+// Pro iPhone: zuletzt getippter Zustand und Kurzbefehl je Gerät
 const STATE_KEY = 'haushalt.devices';
-let devState = (() => { try { return JSON.parse(localStorage.getItem(STATE_KEY)) || { kaffee: false, lampe: true, kette: false }; } catch { return { lampe: true }; } })();
-let room = 'Alle';
-
-// Kurzbefehl pro Gerät: { lampe: 'Rubio' }
 const SHORTCUT_KEY = 'haushalt.shortcuts';
-let shortcuts = (() => { try { return JSON.parse(localStorage.getItem(SHORTCUT_KEY)) || {}; } catch { return {}; } })();
+const readJson = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; } };
 const saveJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* privates Fenster */ } };
+let devState = readJson(STATE_KEY, {});
+let shortcuts = readJson(SHORTCUT_KEY, {});
+let room = 'Alle';
 
 // Kurzbefehle-App öffnen und den Befehl ausführen; iOS zeigt danach oben links «‹ Haushalt» zum Zurückkehren
 function runShortcut(name) {
   setTimeout(() => { location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(name)}`; }, 60);
 }
 
+const kindOptions = (cur) => Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(v.label)}</option>`).join('');
+
+function deviceFields(d) {
+  const id = esc(d.id);
+  return `
+    <fieldset class="dev-edit">
+      <label class="field"><span>Name</span><input class="input" name="name_${id}" value="${esc(d.name)}" placeholder="z. B. Leselampe" maxlength="40" autocomplete="off"></label>
+      <div class="row">
+        <label class="field"><span>Raum</span><input class="input" name="room_${id}" value="${esc(d.room)}" list="dev-rooms" placeholder="z. B. Küche" maxlength="30" autocomplete="off"></label>
+        <label class="field"><span>Art</span><select class="select" name="kind_${id}">${kindOptions(d.kind)}</select></label>
+      </div>
+      <label class="field"><span>Kurzbefehl <small class="muted" style="font-weight:500">· nur auf diesem iPhone</small></span><input class="input" name="sc_${id}" value="${esc(shortcuts[d.id] || '')}" placeholder="z. B. Rubino" autocomplete="off" autocapitalize="off"></label>
+      ${d.id === 'new' ? '' : `<label class="check-field"><input type="checkbox" name="del_${id}"> Gerät entfernen</label>`}
+    </fieldset>`;
+}
+
 function openSetup() {
-  const all = [...DEVICES, VACUUM];
+  const list = devices();
+  const rooms = [...new Set(list.map((d) => d.room).filter(Boolean))];
   openSheet({
     title: 'Geräte einrichten',
     body: `
-      <p class="muted small" style="margin-top:0">Name des Apple-Kurzbefehls, der das Gerät schaltet (genau wie in der Kurzbefehle-App). Gilt nur auf diesem iPhone. Leer lassen = Vorschau.</p>
-      ${all.map((d) => `<label class="field"><span>${esc(d.name)}</span>
-        <input class="input" name="${d.id}" value="${esc(shortcuts[d.id] || '')}" placeholder="z. B. Rubino" autocomplete="off" autocapitalize="off"></label>`).join('')}`,
+      <p class="muted small" style="margin-top:0">Name, Raum und Art gelten für alle im Haushalt. Den Kurzbefehl (genau wie in der Kurzbefehle-App geschrieben) trägt jedes iPhone selbst ein – leer lassen = nur Anzeige.</p>
+      <datalist id="dev-rooms">${rooms.map((r) => `<option value="${esc(r)}">`).join('')}</datalist>
+      ${list.map(deviceFields).join('')}
+      <h3 class="settings-sub" style="margin-top:18px">Neues Gerät</h3>
+      ${deviceFields({ id: 'new', name: '', room: '', kind: 'plug' })}`,
     submitLabel: 'Speichern',
     onSubmit(data) {
-      shortcuts = Object.fromEntries(all.map((d) => [d.id, String(data.get(d.id) || '').trim()]).filter(([, v]) => v));
+      const get = (k) => String(data.get(k) || '').trim();
+      const next = [];
+      const sc = {};
+      for (const d of list) {
+        if (data.get(`del_${d.id}`)) continue;
+        next.push({ id: d.id, name: get(`name_${d.id}`) || d.name, room: get(`room_${d.id}`), kind: KINDS[get(`kind_${d.id}`)] ? get(`kind_${d.id}`) : d.kind });
+        if (get(`sc_${d.id}`)) sc[d.id] = get(`sc_${d.id}`);
+      }
+      if (get('name_new')) {
+        const id = uid();
+        next.push({ id, name: get('name_new'), room: get('room_new'), kind: KINDS[get('kind_new')] ? get('kind_new') : 'plug' });
+        if (get('sc_new')) sc[id] = get('sc_new');
+      }
+      shortcuts = sc;
       saveJson(SHORTCUT_KEY, shortcuts);
-      refresh();
-      toast('Gespeichert');
+      update((s) => { s.settings.devices = next; });
+      toast('Geräte gespeichert');
     },
   });
 }
 
-const inRoom = (d) => room === 'Alle' || d.room === room;
-
 function deviceHtml(d) {
-  const on = !!devState[d.id];
-  const pic = d.img ? `<img class="dev-img" src="${d.img}" alt="">` : icon(d.icon);
+  const k = kindOf(d);
   const sc = shortcuts[d.id];
-  const info = sc ? `${on ? 'an' : 'aus'} · Kurzbefehl «${sc}»` : (on ? d.on : d.off);
+  const pic = k.img ? `<img class="dev-img" src="${k.img}" alt="">` : icon(k.icon);
+  if (k.start) {
+    return `
+      <button type="button" class="dev k-${esc(d.kind)}" data-action="startDevice" data-id="${esc(d.id)}">
+        <span class="dev-top">${pic}<span class="dev-meta">${icon('power', 'icon-sm')}</span></span>
+        <span><b>${esc(d.name)}</b><small>${esc([d.room, sc ? `Kurzbefehl «${sc}»` : 'tippen zum Starten'].filter(Boolean).join(' · '))}</small></span>
+      </button>`;
+  }
+  const on = !!devState[d.id];
+  const info = [d.room, on ? 'an' : 'aus', sc ? `Kurzbefehl «${sc}»` : ''].filter(Boolean).join(' · ');
   return `
-    <button type="button" class="dev k-${d.kind}${on ? ' is-on' : ''}" data-action="toggleDevice" data-id="${d.id}" aria-pressed="${on}">
+    <button type="button" class="dev k-${esc(d.kind)}${on ? ' is-on' : ''}" data-action="toggleDevice" data-id="${esc(d.id)}" aria-pressed="${on}">
       <span class="dev-top">${pic}<span class="sw" aria-hidden="true"></span></span>
-      <span><b>${esc(d.name)}</b><small>${esc(d.room)} · ${esc(info)}</small></span>
-    </button>`;
-}
-
-function vacuumHtml() {
-  if (!inRoom(VACUUM)) return '';
-  return `
-    <button type="button" class="dev k-vacuum" data-action="startVacuum">
-      <span class="dev-top"><img class="dev-img" src="${VACUUM.img}" alt=""><span class="dev-meta">${VACUUM.battery} %</span></span>
-      <span><b>${VACUUM.name}</b><small>${shortcuts.sauger ? `Kurzbefehl «${esc(shortcuts.sauger)}»` : 'In der Station · tippen zum Starten'}</small>
-        <span class="dev-bar" aria-hidden="true"><i style="width:${VACUUM.battery}%"></i></span></span>
+      <span><b>${esc(d.name)}</b><small>${esc(info)}</small></span>
     </button>`;
 }
 
@@ -88,15 +126,19 @@ export default {
   icon: 'sofa',
 
   render() {
-    const devices = DEVICES.filter(inRoom);
-    const onCount = DEVICES.filter((d) => devState[d.id]).length;
+    const all = devices();
+    const rooms = ['Alle', ...new Set(all.map((d) => d.room).filter(Boolean))];
+    if (!rooms.includes(room)) room = 'Alle';
+    const shown = all.filter((d) => room === 'Alle' || d.room === room);
+    const onCount = all.filter((d) => !kindOf(d).start && devState[d.id]).length;
+    const linked = all.filter((d) => shortcuts[d.id]).length;
     return `
-      <div class="home-chips" role="group" aria-label="Raum">
-        ${ROOMS.map((r) => `<button type="button" class="home-chip" data-action="room" data-room="${r}" aria-pressed="${r === room}">${r}</button>`).join('')}
-      </div>
-      <h2 class="section-title">Geräte <span class="muted small" style="font-weight:600">${onCount} an</span><button type="button" class="btn btn-sm" data-action="setupDevices">Einrichten</button></h2>
-      ${[...DEVICES, VACUUM].every((d) => shortcuts[d.id]) ? '' : `<p class="home-preview">${icon('bolt', 'icon-sm')}<span>${Object.keys(shortcuts).length ? 'Geräte mit Kurzbefehl schalten wirklich, die übrigen sind Vorschau.' : 'Vorschau: Über «Einrichten» einen Apple-Kurzbefehl pro Gerät hinterlegen, dann schaltet Antippen wirklich.'} Den echten Zustand kennt die App nicht, sie zeigt, was zuletzt getippt wurde.</span></p>`}
-      <div class="dev-grid">${devices.map(deviceHtml).join('')}${vacuumHtml()}</div>
+      ${rooms.length > 2 ? `<div class="home-chips" role="group" aria-label="Raum">
+        ${rooms.map((r) => `<button type="button" class="home-chip" data-action="room" data-room="${esc(r)}" aria-pressed="${r === room}">${esc(r)}</button>`).join('')}
+      </div>` : ''}
+      <h2 class="section-title">Geräte ${onCount ? `<span class="muted small" style="font-weight:600">${onCount} an</span>` : ''}<button type="button" class="btn btn-sm" data-action="setupDevices">${icon('settings', 'icon-sm')} Einrichten</button></h2>
+      ${all.length && linked === all.length ? '' : `<p class="home-preview">${icon('bolt', 'icon-sm')}<span>${linked ? 'Geräte mit Kurzbefehl schalten wirklich, die übrigen zeigen nur an.' : 'Unter «Einrichten» Geräte anpassen und pro Gerät einen Apple-Kurzbefehl hinterlegen – dann schaltet Antippen wirklich.'} An/Aus zeigt, was auf diesem iPhone zuletzt getippt wurde.</span></p>`}
+      ${shown.length ? `<div class="dev-grid">${shown.map(deviceHtml).join('')}</div>` : '<p class="empty">Noch keine Geräte – unter «Einrichten» hinzufügen.</p>'}
       <h2 class="section-title">Abfall</h2>
       ${wasteHtml()}
       <h2 class="section-title">Dokumente</h2>
@@ -112,9 +154,10 @@ export default {
       refresh();
       if (shortcuts[id]) runShortcut(shortcuts[id]);
     },
-    startVacuum() {
-      if (shortcuts.sauger) runShortcut(shortcuts.sauger);
-      else toast('Vorschau: Unter «Einrichten» einen Kurzbefehl für den Saugroboter hinterlegen');
+    startDevice(el) {
+      const sc = shortcuts[el.dataset.id];
+      if (sc) runShortcut(sc);
+      else toast('Unter «Einrichten» einen Kurzbefehl für dieses Gerät hinterlegen');
     },
     setupDevices() { openSetup(); },
     waste() { openWaste(); },

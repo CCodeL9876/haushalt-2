@@ -21,6 +21,7 @@
 //   settings  { currency, categories, methods, aisleOrder?, fridgeDays?, wasteOut? }   methods: Zahlungsarten in der Abrechnung   aisleOrder: Reihenfolge der Abteilungen im Laden
 //             fridgeDays: { 'pesto': 5 } zuletzt gewählte Haltbarkeit im Kühlschrank (js/fridge.js)
 //             wasteOut: 'JJJJ-MM-TT' Abfuhr dieses Tages ist rausgestellt („Jetzt wichtig“ auf der Startseite)
+//             devices: [{ id, name, room, kind }] Geräte unter Zuhause (js/views/zuhause.js); eigene Zeile, die alte App lässt sie in Ruhe
 //   todolists [{ id, name, createdAt }]                 geteilte ToDo-Listen (persönliche: js/personal.js, nie hier)
 //   todos     [{ id, listId, title, note, done, doneAt?, due?, time?, assignee?, addedAt }]   due 'JJJJ-MM-TT', time 'HH:MM', assignee = members.id
 //             doneAt: wann abgehakt (nach 2 Tagen ausgeblendet, nach 30 Tagen gelöscht)
@@ -139,7 +140,7 @@ function stable(value) {
   return JSON.stringify(value ?? null);
 }
 
-const OWN_ROW_SETTINGS = ['wasteOut', 'fridgeDays'];
+const OWN_ROW_SETTINGS = ['wasteOut', 'fridgeDays', 'devices'];
 
 function toRows(data) {
   const rows = new Map();
