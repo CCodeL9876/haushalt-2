@@ -189,7 +189,7 @@ button { cursor: pointer; }
 .topbar {
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: calc(var(--safe-top) + 10px) 16px 10px;
+  padding: calc(var(--safe-top) + 15px) 16px 10px;
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
@@ -1366,7 +1366,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .plan-nm-toggle .plan-sum { margin-left: auto; float: none; }
 
 /* Ziel von scrollIntoView (data-scroll-here): unter der haftenden Kopfzeile stehen lassen */
-[data-scroll-here] { scroll-margin-top: calc(var(--safe-top) + 76px); }
+[data-scroll-here] { scroll-margin-top: calc(var(--safe-top) + 81px); }
 
 /* «Als Nächstes» füllt die Zeile: eine Kachel über die ganze Breite (Symbol, Text, Pfeil in einer Reihe), zwei teilen sich die Zeile, ab drei wischt man */
 .na-tiles[data-n="1"] .na-tile { width: 100%; min-height: 0; flex-direction: row; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; }
@@ -1384,9 +1384,9 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 :root[data-view="einkauf"] body { padding-bottom: calc(var(--tabbar-space) + 28px + 64px); }
 
 /* Startseite ohne Titel «Heute»: Die Kopfzeile schrumpft, die Knöpfe schweben oben rechts neben dem Datum (der Titel bleibt für Screenreader) */
-:root[data-view="heute"] .topbar { padding: var(--safe-top) 16px 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-view="heute"] .topbar { padding: calc(var(--safe-top) + 5px) 16px 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root[data-view="heute"] .topbar-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-:root[data-view="heute"] .topbar-actions { position: absolute; top: calc(var(--safe-top) + 25px); right: 16px; }
+:root[data-view="heute"] .topbar-actions { position: absolute; top: calc(var(--safe-top) + 30px); right: 16px; }
 :root[data-view="heute"] .view { padding-top: 22px; }
 :root[data-view="heute"] .hd-num { line-height: 1; } /* Outfit hat höhere Ziffern: bei 0.9 wurde die Oberkante knapp */
 :root[data-view="heute"] .heute-date { padding-right: 100px; }
