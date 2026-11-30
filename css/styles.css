@@ -176,6 +176,9 @@ body {
   font-family: var(--font); font-size: var(--fs-base); line-height: 1.4;
   -webkit-tap-highlight-color: transparent;
   padding-bottom: calc(var(--tabbar-space) + 28px);
+  /* Immer mindestens bildschirmhoch: Ist die Seite kürzer (z. B. leere Einkaufsliste), setzt iOS in der Home-App die
+     unten fixierte Tab-Leiste sonst höher an */
+  min-height: 100vh; min-height: 100dvh;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
