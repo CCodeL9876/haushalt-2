@@ -78,9 +78,12 @@ export function ensureMe() {
 
 // ---------- Vollbild vor der App ----------
 
+// Das App-Symbol dieses Geräts (Standard «Hüsli», gesetzt in js/palette-boot.js) statt eines gezeichneten Hauses
+const appIconSrc = () => document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href') || 'assets/icon-huesli-180.png';
+
 function showGate(html) {
   gate.innerHTML = `<div class="gate-inner">
-      <div class="gate-logo">${icon('home')}</div>
+      <img class="gate-logo" src="${appIconSrc()}" alt="" width="80" height="80">
       ${html}
     </div>`;
   gate.hidden = false;
