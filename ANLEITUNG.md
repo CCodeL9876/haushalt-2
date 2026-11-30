@@ -222,6 +222,25 @@ nächsten 7 Tage und speichert nichts; die Termine liegen nur zwischengespeicher
 15 Minuten erneuert. Neue Termine erscheinen darum mit etwas Verzögerung (auch iCloud aktualisiert den öffentlichen
 Kalender nicht sofort).
 
+## 12. myStrom-Steckdosen (einmalig einrichten)
+
+Unter **Zuhause** kann ein Gerät mit einer myStrom-Steckdose verbunden werden: Die Kachel zeigt dann den **echten**
+Zustand und den Verbrauch in Watt (auch wenn per Siri, App oder direkt an der Dose geschaltet wurde), und Antippen
+schaltet direkt – von überall. Die App fragt dafür die myStrom-Cloud ab (dieselbe, die die myStrom-App benutzt), über
+eine kleine Funktion in Supabase. **Inoffiziell:** myStrom dokumentiert diese Cloud nicht; ändert sich etwas, fällt die
+Anzeige aus und die App schaltet weiter über den Apple-Kurzbefehl (falls eingetragen).
+
+1. Im Supabase-Dashboard → **Edge Functions** → **Secrets** zwei neue Secrets anlegen:
+   `MYSTROM_EMAIL` (E-Mail des myStrom-Kontos) und `MYSTROM_PASSWORD` (Passwort dazu).
+2. **Edge Functions** → **Deploy a new function** → **Via Editor**, Name genau `mystrom`, den Inhalt von
+   [supabase/functions/mystrom/index.ts](supabase/functions/mystrom/index.ts) hineinkopieren → **Deploy function**.
+3. Wie bei `recipe-import` die **JWT-Prüfung ausschalten**. Geschützt ist sie trotzdem: Sie antwortet nur mit dem
+   Haushalt-Schlüssel und dem richtigen Zugangscode.
+4. In der App: **Zuhause → Einrichten** → beim Gerät unter **myStrom-Gerät** die Steckdose wählen → Speichern.
+
+**Datenschutz:** Die Zugangsdaten liegen nur als Secret in Supabase, nie in der App oder im Repo. Die Funktion speichert
+nichts; der Zustand wird beim Öffnen von Zuhause geholt (höchstens alle 20 Sekunden).
+
 ## Gut zu wissen
 
 - **Code ändern:** In der App unter App-Einstellungen → Zugang → *Code ändern*. Alle anderen Geräte werden beim nächsten

@@ -3,12 +3,15 @@
 // unter «Einrichten» anpassbar. Ohne Eintrag gelten die Beispielgeräte unten.
 // Schalten über Apple-Kurzbefehle: pro Gerät ein Kurzbefehl, nur auf diesem iPhone (die Namen können je Handy anders
 // sein). Antippen startet ihn über shortcuts://run-shortcut. Den echten Zustand kennt die App so nicht – sie merkt sich,
-// was auf diesem iPhone zuletzt getippt wurde. Echter Zustand/Verbrauch bräuchte eine Brücke im Heimnetz.
+// was auf diesem iPhone zuletzt getippt wurde.
+// myStrom: Ist einem Gerät ein myStrom-Gerät zugeordnet (mystromId), zeigt die Kachel den echten Zustand und die Watt
+// aus der myStrom-Cloud und schaltet direkt darüber (js/mystrom.js, Supabase-Funktion „mystrom“).
 // Dokumente: Platzhalter für die geteilten iCloud-Ordner.
 
 import { refresh, state, uid, update } from '../store.js';
 import { esc, icon, openSheet, toast } from '../ui.js';
 import { dayLabel, nextPickups, openWaste } from '../waste.js';
+import { loadMystrom, mystrom, mystromAvailable, mystromDevice, setMystrom } from '../mystrom.js';
 
 // Art → Bild oder Symbol; «start» = Saugroboter: Antippen startet, kein Ein/Aus
 const KINDS = {
@@ -53,12 +56,26 @@ function deviceFields(d) {
         <label class="field"><span>Raum</span><input class="input" name="room_${id}" value="${esc(d.room)}" list="dev-rooms" placeholder="z. B. Küche" maxlength="30" autocomplete="off"></label>
         <label class="field"><span>Art</span><select class="select" name="kind_${id}">${kindOptions(d.kind)}</select></label>
       </div>
+      ${mystromField(d)}
       <label class="field"><span>Kurzbefehl <small class="muted" style="font-weight:500">· nur auf diesem iPhone</small></span><input class="input" name="sc_${id}" value="${esc(shortcuts[d.id] || '')}" placeholder="z. B. Rubino" autocomplete="off" autocapitalize="off"></label>
       ${d.id === 'new' ? '' : `<label class="check-field"><input type="checkbox" name="del_${id}"> Gerät entfernen</label>`}
     </fieldset>`;
 }
 
-function openSetup() {
+// Auswahl des myStrom-Geräts (nur im gemeinsamen Haushalt mit eingerichteter Funktion)
+function mystromField(d) {
+  if (!mystromAvailable()) return '';
+  const id = esc(d.id);
+  if (!mystrom.devices?.length) {
+    return `<p class="muted small" style="margin:-4px 0 10px">myStrom: ${esc(mystrom.error || 'keine Geräte gefunden')}</p>`;
+  }
+  const opts = mystrom.devices.map((m) => `<option value="${esc(m.id)}"${m.id === d.mystromId ? ' selected' : ''}>${esc(m.name || m.id)}</option>`).join('');
+  return `<label class="field"><span>myStrom-Gerät <small class="muted" style="font-weight:500">· echter Zustand, schaltet direkt</small></span>
+    <select class="select" name="ms_${id}"><option value="">keines</option>${opts}</select></label>`;
+}
+
+async function openSetup() {
+  if (mystromAvailable() && !mystrom.devices) await loadMystrom(true);
   const list = devices();
   const rooms = [...new Set(list.map((d) => d.room).filter(Boolean))];
   openSheet({
@@ -76,12 +93,13 @@ function openSetup() {
       const sc = {};
       for (const d of list) {
         if (data.get(`del_${d.id}`)) continue;
-        next.push({ id: d.id, name: get(`name_${d.id}`) || d.name, room: get(`room_${d.id}`), kind: KINDS[get(`kind_${d.id}`)] ? get(`kind_${d.id}`) : d.kind });
+        const ms = mystromAvailable() && mystrom.devices?.length ? get(`ms_${d.id}`) : d.mystromId || '';
+        next.push({ id: d.id, name: get(`name_${d.id}`) || d.name, room: get(`room_${d.id}`), kind: KINDS[get(`kind_${d.id}`)] ? get(`kind_${d.id}`) : d.kind, ...(ms ? { mystromId: ms } : {}) });
         if (get(`sc_${d.id}`)) sc[d.id] = get(`sc_${d.id}`);
       }
       if (get('name_new')) {
         const id = uid();
-        next.push({ id, name: get('name_new'), room: get('room_new'), kind: KINDS[get('kind_new')] ? get('kind_new') : 'plug' });
+        next.push({ id, name: get('name_new'), room: get('room_new'), kind: KINDS[get('kind_new')] ? get('kind_new') : 'plug', ...(get('ms_new') ? { mystromId: get('ms_new') } : {}) });
         if (get('sc_new')) sc[id] = get('sc_new');
       }
       shortcuts = sc;
@@ -105,8 +123,12 @@ function deviceHtml(d) {
         <span><b>${esc(d.name)}</b><small>${esc([d.room, sc ? `Kurzbefehl «${sc}»` : 'tippen zum Starten'].filter(Boolean).join(' · '))}</small></span>
       </button>`;
   }
-  const on = !!devState[d.id];
-  const info = [d.room, on ? 'an' : 'aus', sc ? `Kurzbefehl «${sc}»` : ''].filter(Boolean).join(' · ');
+  const live = d.mystromId && mystromAvailable() ? mystromDevice(d.mystromId) : null;
+  const on = live ? live.on : !!devState[d.id];
+  const watt = live && on && live.power != null ? `${String(live.power).replace('.', ',')} W` : '';
+  const info = live
+    ? [d.room, on ? 'an' : 'aus', watt].filter(Boolean).join(' · ')
+    : [d.room, on ? 'an' : 'aus', d.mystromId && mystromAvailable() ? (mystrom.loading ? 'myStrom lädt …' : 'myStrom offline') : '', sc ? `Kurzbefehl «${sc}»` : ''].filter(Boolean).join(' · ');
   return `
     <button type="button" class="dev k-${esc(d.kind)}${/neon/i.test(d.name) ? ' is-neon' : ''}${on ? ' is-on' : ''}" data-action="toggleDevice" data-id="${esc(d.id)}" aria-pressed="${on}">
       <span class="dev-top">${pic}<span class="sw" aria-hidden="true"></span></span>
@@ -134,13 +156,15 @@ export default {
     if (!rooms.includes(room)) room = 'Alle';
     const shown = all.filter((d) => room === 'Alle' || d.room === room);
     const onCount = all.filter((d) => !kindOf(d).start && devState[d.id]).length;
-    const linked = all.filter((d) => shortcuts[d.id]).length;
+    const linked = all.filter((d) => shortcuts[d.id] || (d.mystromId && mystromAvailable())).length;
+    if (mystromAvailable() && all.some((d) => d.mystromId)) loadMystrom();
     return `
       ${rooms.length > 2 ? `<div class="home-chips" role="group" aria-label="Raum">
         ${rooms.map((r) => `<button type="button" class="home-chip" data-action="room" data-room="${esc(r)}" aria-pressed="${r === room}">${esc(r)}</button>`).join('')}
       </div>` : ''}
       <h2 class="section-title">Geräte ${onCount ? `<span class="muted small" style="font-weight:600">${onCount} an</span>` : ''}<button type="button" class="btn btn-sm" data-action="setupDevices">${icon('settings', 'icon-sm')} Einrichten</button></h2>
       ${all.length && linked === all.length ? '' : `<p class="home-preview">${icon('bolt', 'icon-sm')}<span>${linked ? 'Geräte mit Kurzbefehl schalten wirklich, die übrigen zeigen nur an.' : 'Unter «Einrichten» Geräte anpassen und pro Gerät einen Apple-Kurzbefehl hinterlegen – dann schaltet Antippen wirklich.'} An/Aus zeigt, was auf diesem iPhone zuletzt getippt wurde.</span></p>`}
+      ${mystrom.error && all.some((d) => d.mystromId) ? `<p class="home-preview">${icon('warning', 'icon-sm')}<span>${esc(mystrom.error)}</span></p>` : ''}
       ${shown.length ? `<div class="dev-grid">${shown.map(deviceHtml).join('')}</div>` : '<p class="empty">Noch keine Geräte – unter «Einrichten» hinzufügen.</p>'}
       <h2 class="section-title">Abfall</h2>
       ${wasteHtml()}
@@ -152,6 +176,13 @@ export default {
     room(el) { room = el.dataset.room; refresh(); },
     toggleDevice(el) {
       const id = el.dataset.id;
+      const conf = devices().find((d) => d.id === id);
+      const live = conf?.mystromId && mystromAvailable() ? mystromDevice(conf.mystromId) : null;
+      if (live) {
+        if (live.pending) return;
+        setMystrom(live.id, live.on ? 'off' : 'on').catch((err) => toast(err.message));
+        return;
+      }
       devState = { ...devState, [id]: !devState[id] };
       saveJson(STATE_KEY, devState);
       refresh();
@@ -163,6 +194,7 @@ export default {
       else toast('Unter «Einrichten» einen Kurzbefehl für dieses Gerät hinterlegen');
     },
     setupDevices() { openSetup(); },
+    refreshDevices() { loadMystrom(true); },
     waste() { openWaste(); },
   },
 };

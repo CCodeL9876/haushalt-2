@@ -4,7 +4,8 @@
 
 import { balances } from '../js/settle.js';
 import { parseMoney } from '../js/ui.js';
-import { pull, startShared, state, update } from '../js/store.js';
+import { pull, session, startShared, state, update } from '../js/store.js';
+import { loadMystrom, mystrom, mystromAvailable, mystromDevice, setMystrom } from '../js/mystrom.js';
 import { fridgeMatch, pickMenus } from '../js/menuroll.js';
 import { donutSvg } from '../js/donut.js';
 import { addMonths, billInMonth, curMonth, monthSums, setPaidBy, untilSums, updatePlan, useShared } from '../js/planung.js';
@@ -165,6 +166,39 @@ function testMenuRoll() {
   eq('Würfeln: Gericht mit dringender Kühlschrank-Zutat hat mehr Gewicht', titles(heavy), ['Curry']);
 }
 
+// myStrom (js/mystrom.js): Antworten der Supabase-Funktion nachgespielt, ohne Netz und ohne myStrom-Konto
+async function testMystrom() {
+  const mode = session.mode;
+  session.mode = 'shared';
+  if (!mystromAvailable()) { session.mode = mode; return; } // ohne Supabase-Adresse (lokale Version) nicht prüfbar
+  const realFetch = globalThis.fetch;
+  const sent = [];
+  let fail = false;
+  globalThis.fetch = async (url, opt) => {
+    const b = JSON.parse(opt.body);
+    sent.push(b);
+    if (fail) return new Response(JSON.stringify({ error: 'myStrom: offline' }), { status: 502 });
+    const body = b.action === 'list'
+      ? { devices: [{ id: 'AA11', name: 'Rubino', type: 'WSW', on: false, power: 0 }] }
+      : { device: { id: 'AA11', name: 'Rubino', type: 'WSW', on: true, power: 12.5 } };
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    await loadMystrom(true);
+    eq('myStrom: Geräteliste geladen', mystrom.devices.map((d) => [d.name, d.on]), [['Rubino', false]]);
+    await setMystrom('AA11', 'on');
+    eq('myStrom: Schaltbefehl an die Funktion', sent.at(-1), { action: 'set', id: 'AA11', to: 'on' });
+    eq('myStrom: Zustand und Watt nach dem Schalten', [mystromDevice('AA11').on, mystromDevice('AA11').power], [true, 12.5]);
+    fail = true;
+    let msg = '';
+    await setMystrom('AA11', 'off').catch((err) => { msg = err.message; });
+    eq('myStrom: Fehler setzt den Zustand zurück', [mystromDevice('AA11').on, msg], [true, 'myStrom: offline']);
+  } finally {
+    globalThis.fetch = realFetch;
+    session.mode = mode;
+  }
+}
+
 export async function run() {
   testBalances();
   testMenuRoll();
@@ -172,6 +206,7 @@ export async function run() {
   testPaidBy();
   testMoney();
   testBills();
+  try { await testMystrom(); } catch (err) { results.push({ name: 'myStrom', ok: false, detail: err.message }); }
   try { await testSync(); } catch (err) { results.push({ name: 'Abgleich', ok: false, detail: err.message }); }
   return results;
 }
