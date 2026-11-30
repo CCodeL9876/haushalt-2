@@ -277,66 +277,60 @@ function pinnedTodos() {
 const overdueTodos = () => dueTodos().filter(({ t }) => t.due < todayKey());
 const fridgeToday = () => fridgeSorted().filter((f) => daysLeft(f) <= 0);
 
-function focus() {
+// Was heute dringend ist: Mitnehmen (morgens, eine Karte für alles), jeder fällige Rest im Kühlschrank, jedes wichtige und
+// jedes überfällige ToDo als eigene Karte. Mehrere Karten desselben Themas zeigt die Startseite als Stapel.
+function focusCards() {
+  const cards = [];
   // Am Morgen (bis Mittag): Reste, die heute mitgenommen werden sollen
   const take = new Date().getHours() < 12 ? takeToday() : [];
   if (take.length) {
-    const f = take[0];
-    return { kind: 'take', card: ({
+    const ids = esc(take.map((x) => x.id).join(','));
+    cards.push({ kind: 'take', card: {
       eyebrow: 'Mitnehmen',
-      title: take.length > 1 ? take.map((x) => x.name).join(', ') : f.name,
+      title: take.map((x) => x.name).join(', '),
       note: 'aus dem Kühlschrank – nicht vergessen',
       buttons: [
-        `<button type="button" class="tile-btn" data-action="takeDone" data-ids="${esc(take.map((x) => x.id).join(','))}">${icon('bag', 'icon-sm')} Eingepackt</button>`,
-        `<button type="button" class="tile-btn tile-btn-soft" data-action="takeStay" data-ids="${esc(take.map((x) => x.id).join(','))}">Bleibt hier</button>`,
+        `<button type="button" class="tile-btn" data-action="takeDone" data-ids="${ids}">${icon('bag', 'icon-sm')} Eingepackt</button>`,
+        `<button type="button" class="tile-btn tile-btn-soft" data-action="takeStay" data-ids="${ids}">Bleibt hier</button>`,
       ],
-    }) };
+    } });
   }
-  const fridge = fridgeToday();
-  if (fridge.length) {
-    const f = fridge[0];
-    return { kind: 'fridge', card: ({
+  for (const f of fridgeToday()) {
+    cards.push({ kind: 'fridge', card: {
       eyebrow: 'Kühlschrank',
       title: `${f.name}: ${leftLabel(f)}`,
-      note: fridge.length > 1 ? `Auch: ${fridge.slice(1, 4).map((x) => x.name).join(', ')}${fridge.length > 4 ? ' …' : ''}` : '',
+      note: '',
       buttons: [
         daysLeft(f) < 0
           ? `<button type="button" class="tile-btn" data-action="fridgeUsed" data-id="${esc(f.id)}">${icon('trash', 'icon-sm')} Weggeworfen</button>`
           : `<button type="button" class="tile-btn" data-action="fridgeUsed" data-id="${esc(f.id)}">${icon('check', 'icon-sm')} Aufgebraucht</button>`,
         '<button type="button" class="tile-btn tile-btn-soft" data-action="go" data-hash="#kuehlschrank">Kühlschrank</button>',
       ],
-    }) };
+    } });
   }
+  const todoButtons = (scope, t) => [
+    `<button type="button" class="tile-btn" data-action="toggleTodo" data-scope="${scope}" data-id="${esc(t.id)}">${icon('check', 'icon-sm')} Erledigt</button>`,
+    `<button type="button" class="tile-btn tile-btn-soft" data-action="go" data-hash="#todo/${scope}/${esc(t.listId)}">Zur Liste</button>`,
+  ];
   const pinned = pinnedTodos();
-  if (pinned.length) {
-    const { scope, t } = pinned[0];
-    const rest = pinned.slice(1).map((x) => x.t.title);
-    return { kind: 'todo', card: ({
-      eyebrow: pinned.length > 1 ? `Jetzt wichtig · ${pinned.length}` : 'Jetzt wichtig',
+  for (const { scope, t } of pinned) {
+    cards.push({ kind: 'todo', card: {
+      eyebrow: 'Jetzt wichtig',
       title: t.title,
-      note: [t.due ? `fällig ${t.due < todayKey() ? 'seit' : ''} ${fmtShort(t.due)}${t.time ? ` · ${t.time}` : ''}`.replace('  ', ' ') : '',
-        rest.length ? `Auch: ${rest.slice(0, 3).join(', ')}${rest.length > 3 ? ' …' : ''}` : ''].filter(Boolean).join(' · '),
-      buttons: [
-        `<button type="button" class="tile-btn" data-action="toggleTodo" data-scope="${scope}" data-id="${esc(t.id)}">${icon('check', 'icon-sm')} Erledigt</button>`,
-        `<button type="button" class="tile-btn tile-btn-soft" data-action="go" data-hash="#todo/${scope}/${esc(t.listId)}">Zur Liste</button>`,
-      ],
-    }) };
+      note: t.due ? `fällig ${t.due < todayKey() ? 'seit' : ''} ${fmtShort(t.due)}${t.time ? ` · ${t.time}` : ''}`.replace('  ', ' ') : '',
+      buttons: todoButtons(scope, t),
+    } });
   }
-  const overdue = overdueTodos();
-  if (overdue.length) {
-    const { scope, t } = overdue[0];
+  for (const { scope, t } of overdueTodos().filter((o) => !pinned.some((p) => p.t.id === o.t.id))) {
     const days = Math.round((new Date(`${todayKey()}T12:00:00`) - new Date(`${t.due}T12:00:00`)) / 86400000);
-    return { kind: 'todo', card: ({
-      eyebrow: overdue.length > 1 ? `Überfällig · ${overdue.length}` : 'Überfällig',
+    cards.push({ kind: 'todo', card: {
+      eyebrow: 'Überfällig',
       title: t.title,
       note: days === 1 ? 'seit gestern fällig' : `seit ${days} Tagen fällig`,
-      buttons: [
-        `<button type="button" class="tile-btn" data-action="toggleTodo" data-scope="${scope}" data-id="${esc(t.id)}">${icon('check', 'icon-sm')} Erledigt</button>`,
-        `<button type="button" class="tile-btn tile-btn-soft" data-action="go" data-hash="#todo/${scope}/${esc(t.listId)}">Zur Liste</button>`,
-      ],
-    }) };
+      buttons: todoButtons(scope, t),
+    } });
   }
-  return { kind: '', card: null };
+  return cards;
 }
 
 // Abfuhr heute oder morgen und noch nicht «draussen»: gehört in die grosse Karte bzw. unter «Als Nächstes»
@@ -360,11 +354,10 @@ function agenda() {
   const list = [];
   const add = (c) => list.push(c);
 
-  const f = focus();
-  if (f.card) {
+  focusCards().forEach((f, i) => {
     const meta = { take: ['bag', 'bis 11', '#kuehlschrank', 10], todo: ['check', '', '#todo', 20], fridge: ['leftovers', 'heute', '#kuehlschrank', 50] }[f.kind] || ['bolt', '', '#heute', 50];
-    add({ rank: meta[3], kind: f.kind, ic: meta[0], when: meta[1], hash: meta[2], hero: f.card });
-  }
+    add({ rank: meta[3] + i / 100, kind: f.kind, ic: meta[0], when: meta[1], hash: meta[2], hero: f.card });
+  });
 
   const wn = wasteNow();
   if (wn) {
@@ -421,8 +414,34 @@ function agenda() {
   return list.sort((a, b) => a.rank - b.rank);
 }
 
-const heroHtml = (c, i = 0, n = 1) => `<div class="tile wide tile-hero hero-b"${n > 1 ? ` aria-label="${i + 1} von ${n}"` : ''}>
-  <span class="hb-eyebrow">${esc(c.hero.eyebrow)}${n > 1 ? `<span class="hb-count">${i + 1} von ${n}</span>` : ''}</span>
+// «Jetzt wichtig»: Karten nach Thema gruppiert. Verschiedene Themen nebeneinander zum Wischen, mehrere Karten desselben
+// Themas (z. B. drei überfällige ToDos) als Stapel – oben die aktuelle, «weiter» legt sie nach hinten.
+const stackPos = {}; // Thema → Index der obersten Karte (nur in dieser Sitzung)
+
+function heroGroups(heroes) {
+  if (!heroes.length) return '';
+  const groups = [];
+  for (const c of heroes) {
+    const g = groups.find((x) => x.kind === c.kind);
+    if (g) g.cards.push(c);
+    else groups.push({ kind: c.kind, cards: [c] });
+  }
+  const n = groups.length;
+  const items = groups.map((g, i) => {
+    if (g.cards.length === 1) return heroHtml(g.cards[0], i, n);
+    const total = g.cards.length;
+    const pos = (stackPos[g.kind] || 0) % total;
+    stackPos[g.kind] = pos;
+    const back = Math.min(total - 1, 2);
+    return `<div class="hero-stack" data-back="${back}">${heroHtml(g.cards[pos], i, n, { pos, total, kind: g.kind })}</div>`;
+  });
+  return `<div class="hero-swipe" data-n="${n}" data-keep-scroll="hero" aria-label="Jetzt wichtig">${items.join('')}</div>`;
+}
+
+const heroHtml = (c, i = 0, n = 1, stack = null) => `<div class="tile wide tile-hero hero-b"${n > 1 ? ` aria-label="${i + 1} von ${n}"` : ''}>
+  <span class="hb-eyebrow">${esc(c.hero.eyebrow)}${stack
+    ? `<button type="button" class="hb-count hb-next" data-action="stackNext" data-kind="${esc(stack.kind)}" aria-label="Nächste Karte (${stack.pos + 1} von ${stack.total})">${stack.pos + 1}/${stack.total} · weiter ${icon('right', 'icon-xs')}</button>`
+    : n > 1 ? `<span class="hb-count">${i + 1} von ${n}</span>` : ''}</span>
   <div class="hb-title">${esc(c.hero.title)}</div>
   ${c.hero.note ? `<div class="hb-sub">${esc(c.hero.note)}</div>` : ''}
   ${c.hero.buttons.length ? `<div class="tile-acts">${c.hero.buttons.join('')}</div>` : ''}
@@ -516,7 +535,7 @@ export default {
       <p class="heute-greet">${esc(greeting())}</p>
       <div class="bento">
         ${parmesanTile()}
-        ${heroes.length ? `<div class="hero-swipe" data-n="${heroes.length}" data-keep-scroll="hero" aria-label="Jetzt wichtig">${heroes.map((c, i) => heroHtml(c, i, heroes.length)).join('')}</div>` : ''}
+        ${heroGroups(heroes)}
         ${next.length ? `<section class="na-list" aria-label="Als Nächstes"><h3 class="na-h">Als Nächstes</h3><div class="na-tiles" data-n="${next.length}" data-keep-scroll="next">${next.map(nextTileHtml).join('')}</div></section>` : ''}
         ${chips.length ? `<section class="na-list" aria-label="Morgen"><h3 class="na-h">Morgen</h3><div class="na-chips">${chips.map((c) => `<span class="na-chip ${c.tone || ''}">${esc(c.text)}</span>`).join('')}</div></section>` : ''}
         ${wasteTile()}
@@ -529,6 +548,10 @@ export default {
 
   actions: {
     go(el) { location.hash = el.dataset.hash; },
+    stackNext(el) {
+      stackPos[el.dataset.kind] = (stackPos[el.dataset.kind] || 0) + 1;
+      refresh();
+    },
     waste() { openWaste(); },
     parmesanAdd() {
       addToShopping(['Parmesan']);
