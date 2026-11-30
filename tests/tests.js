@@ -5,6 +5,7 @@
 import { balances } from '../js/settle.js';
 import { parseMoney } from '../js/ui.js';
 import { pull, session, startShared, state, update } from '../js/store.js';
+import { emptyData, fillYear, loadData, monthSummary, parseAmount, reserveStatus, saveData, setPlan, yearSums } from '../js/finanz.js';
 import { loadMystrom, mystrom, mystromAvailable, mystromDevice, setMystrom } from '../js/mystrom.js';
 import { fridgeMatch, pickMenus } from '../js/menuroll.js';
 import { donutSvg } from '../js/donut.js';
@@ -199,7 +200,32 @@ async function testMystrom() {
   }
 }
 
+// Finanzplaner (js/finanz.js): Beträge, Jahressummen, Monat, Rücklagen
+function testFinanz() {
+  eq('Finanzen: Beträge einlesen', ["1'450", '86.40', '12,5', 'CHF 80', '', 'abc', '1.234,50'].map(parseAmount), [145000, 8640, 1250, 8000, 0, null, 123450]);
+  const d = emptyData('personal');
+  const cat = (name) => d.categories.find((c) => c.name === name).id;
+  for (let m = 0; m < 12; m++) { setPlan(d, 2027, cat('Lohn'), m, 590000); setPlan(d, 2027, cat('Lebensmittel'), m, 65000); }
+  setPlan(d, 2027, cat('Steuern'), 0, 50000);
+  fillYear(d, 2027, cat('Steuern'));
+  const y = yearSums(d, 2027);
+  eq('Finanzen: Jahressummen', [y.incTotal, y.outTotal, y.diff[0]], [7080000, 1380000, 475000]);
+  d.entries.push({ id: 'e1', date: '2027-03-04', amount: 72000, catId: cat('Lebensmittel'), note: '' });
+  d.entries.push({ id: 'e2', date: '2027-03-25', amount: 590000, catId: cat('Lohn'), note: '' });
+  const ms = monthSummary(d, 2027, 2);
+  // Bleibt = 5'900 Lohn − max(650 Plan, 720 Ist) Lebensmittel − 500 Steuern
+  eq('Finanzen: Monat Plan/Ist und Bleibt', [ms.incomeIst, ms.outIst, ms.left], [590000, 72000, 590000 - 72000 - 50000]);
+  d.entries.push({ id: 'e3', date: '2027-01-31', amount: 100000, catId: cat('Steuern'), note: '' });
+  const st = reserveStatus(d, { target: 600000, start: 200000, due: '2027-06', catId: cat('Steuern') }, new Date(2027, 1, 15));
+  eq('Finanzen: Rücklage (angespart, Monate, pro Monat, %)', [st.saved, st.monthsLeft, st.perMonth, st.pct], [300000, 5, 60000, 50]);
+  const mem = { v: {}, getItem(k) { return this.v[k] ?? null; }, setItem(k, val) { this.v[k] = val; } };
+  saveData('household', d, mem);
+  eq('Finanzen: speichern und laden', loadData('household', mem).entries.length, 3);
+  eq('Finanzen: Haushalt startet mit eigenen Kategorien', loadData('household', { getItem: () => null }).categories.some((c) => c.name === 'Nebenkosten'), true);
+}
+
 export async function run() {
+  testFinanz();
   testBalances();
   testMenuRoll();
   testDonut();

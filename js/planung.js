@@ -124,7 +124,7 @@ function askPersist() {
 // Personen ab, ohne sich gegenseitig ganze Pläne zu überschreiben. Geänderte Posten bekommen by/changedAt.
 
 let shared = false;
-// Welche Quelle plan()/updatePlan() gerade meinen – setzt die jeweilige Ansicht (js/views/planung.js)
+// Welche Quelle plan()/updatePlan() gerade meinen (in 2.0 ohne eigene Ansicht, ersetzt durch js/views/finanzen.js)
 export const useShared = (on) => { shared = Boolean(on); };
 export const isShared = () => shared;
 

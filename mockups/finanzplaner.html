@@ -1,0 +1,229 @@
+<title>Finanzplaner Entwürfe</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap">
+<style>
+/* Seite: neutral; die Entwürfe selbst in «Zitrone & Tanne» (fest, wie die App hell) */
+:root{--pg:#EFEDE6;--pgfg:#1B1B1A;--pgmuted:#66655F;--pgline:#D9D6CC;
+--bg:#F5E98A;--card:#FFFDF0;--chip:#EDE2A6;--line:#E3D79A;--ink:#0F3D35;--soft:#2D5A50;--muted:#4F6B60;--green:#46D36B;--lilac:#CDBDF6;--mint:#D9F5DF;--red:#B23A2A;--redt:#F6D9D3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pg:#121413;--pgfg:#ECEBE6;--pgmuted:#A2A29B;--pgline:#2B2E2C;color-scheme:dark}}
+:root[data-theme="dark"]{--pg:#121413;--pgfg:#ECEBE6;--pgmuted:#A2A29B;--pgline:#2B2E2C;color-scheme:dark}
+body{background:var(--pg);color:var(--pgfg);font-family:"Bricolage Grotesque",system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 60px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:46px}
+h1{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.03em;margin:0 0 8px}
+.lead{color:var(--pgmuted);max-width:72ch;margin:0}
+.vh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:6px}
+.vh .l{font-size:13px;font-weight:700;letter-spacing:.1em;background:var(--pgfg);color:var(--pg);border-radius:999px;padding:3px 11px}
+.vh h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em}
+.why{color:var(--pgmuted);margin:0 0 16px;max-width:80ch}
+.frame{overflow-x:auto;border-radius:22px;box-shadow:0 20px 50px -26px rgba(0,0,0,.45)}
+/* App-Fenster */
+.app{width:1200px;min-height:720px;display:grid;grid-template-columns:210px 1fr;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+.side{background:var(--ink);color:#C9D8CF;padding:22px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;color:#FFFDF0;font-weight:800;font-size:18px;margin:0 6px 18px}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--bg);display:grid;place-items:center}
+.side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;font-size:14px;font-weight:600}
+.side a.on{background:var(--green);color:var(--ink)}
+.side .sep{height:1px;background:rgba(255,255,255,.1);margin:12px 6px}
+.side small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin:4px 12px}
+.ico{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.main{padding:24px 28px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top h3{margin:0;font-size:30px;font-weight:800;letter-spacing:-.035em}
+.seg{display:inline-flex;background:#EADD7F;border-radius:999px;padding:3px}
+.seg span{padding:6px 14px;border-radius:999px;font-size:13px;font-weight:650}
+.seg span.on{background:var(--ink);color:#FFFDF0}
+.yr{display:inline-flex;align-items:center;gap:6px;font-weight:750}
+.yr b{width:30px;height:30px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:700}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;background:var(--green);color:var(--ink);font-weight:750;font-size:14px}
+.btn.dk{background:var(--ink);color:#FFFDF0}
+.card{background:var(--card);border-radius:22px;padding:16px 18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{border-radius:20px;padding:14px 16px;background:var(--card)}
+.kpi small{display:block;font-size:12px;font-weight:650;color:var(--muted)}
+.kpi b{display:block;font-size:26px;font-weight:800;letter-spacing:-.03em;margin-top:2px}
+.kpi em{font-style:normal;font-size:12px;font-weight:650}
+.kpi.f{background:var(--ink);color:#FFFDF0}.kpi.f small{color:#BFD1C6}
+.kpi.l{background:var(--lilac)}
+.pos{color:#1B6E4B}.neg{color:var(--red)}
+.kpi.f .pos{color:var(--green)}
+/* Tabelle */
+table.yt{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.yt th,.yt td{padding:7px 8px;text-align:right;white-space:nowrap}
+.yt th:first-child,.yt td:first-child{text-align:left;position:sticky;left:0;background:inherit}
+.yt thead th{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.yt thead th.now{color:var(--ink)}
+.yt td.now,.yt th.now{background:rgba(70,211,107,.14)}
+.yt tr.g td{padding-top:14px;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.yt tr.g td::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:7px;vertical-align:1px}
+.yt tr.g.c2 td::before{background:var(--lilac)}.yt tr.g.c3 td::before{background:#E8C547}.yt tr.g.c4 td::before{background:var(--ink)}
+.yt tr.r td{border-top:1px solid #F1EAC8}
+.yt tr.r td:first-child{font-weight:600}
+.yt tr.r td.dim{color:#9BA89F}
+.yt tr.s td{font-weight:800;border-top:1.5px solid var(--line)}
+.yt tr.tot td{font-weight:800;font-size:14px;background:var(--ink);color:#FFFDF0}
+.yt tr.tot td:first-child{border-radius:12px 0 0 12px}.yt tr.tot td:last-child{border-radius:0 12px 12px 0}
+.yt tr.tot td.neg{color:#FF9C8A}
+.yt td.edit{outline:2px solid var(--ink);outline-offset:-3px;border-radius:8px;background:#fff}
+.yt td.sum{font-weight:800}
+.chart{display:flex;align-items:flex-end;gap:10px;height:120px;padding:4px 4px 0}
+.chart div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;font-weight:650;color:var(--muted)}
+.chart .bars{display:flex;align-items:flex-end;gap:3px;height:96px;width:100%;justify-content:center}
+.chart .bars i{width:11px;border-radius:5px 5px 2px 2px;background:var(--ink)}
+.chart .bars i.in{background:var(--green)}
+.lg{display:flex;gap:16px;font-size:12px;font-weight:650;color:var(--muted)}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* Monat: Plan/Ist */
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;align-items:start}
+.bud{display:flex;flex-direction:column;gap:12px}
+.br{display:grid;grid-template-columns:150px 1fr 150px;gap:12px;align-items:center;font-size:14px}
+.br b{font-weight:700}
+.br .tr{height:12px;border-radius:6px;background:#F1EAC8;position:relative;overflow:hidden}
+.br .tr i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--green)}
+.br .tr i.ov{background:var(--red)}
+.br .tr i.wa{background:#E8C547}
+.br span{text-align:right;font-weight:650;font-size:13px}
+.br span small{color:var(--muted);font-weight:600}
+.hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hd h4{margin:0;font-size:17px;font-weight:800;letter-spacing:-.01em}
+.hd small{color:var(--muted);font-weight:600;font-size:12px}
+.goal{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #F1EAC8;font-size:14px}
+.goal:first-of-type{border-top:0}
+.ring{width:44px;height:44px}
+.goal small{display:block;color:var(--muted);font-size:12px;font-weight:600}
+.due{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #F1EAC8;font-size:14px}
+.due:first-of-type{border-top:0}
+.due small{color:var(--muted);font-size:12px;font-weight:600;display:block}
+.tag{font-size:11px;font-weight:750;padding:3px 9px;border-radius:999px;background:var(--mint);color:#1B6E4B}
+.tag.o{background:var(--redt);color:var(--red)}
+.form{display:grid;grid-template-columns:1fr 1.3fr 1fr auto;gap:8px;align-items:center}
+.inp{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;font-size:14px;color:var(--muted)}
+.inp.v{color:var(--ink);font-weight:650}
+.tx{display:grid;grid-template-columns:70px 1fr 120px 90px;gap:10px;padding:8px 0;border-top:1px solid #F1EAC8;font-size:13.5px;align-items:center}
+.tx span:last-child{text-align:right;font-weight:700}
+.tx small{color:var(--muted);font-weight:600}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--chip)}
+/* Variante C: Monatskacheln + Seitenfenster */
+.cgrid{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
+.months{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mt{background:var(--card);border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-height:118px}
+.mt h5{margin:0;font-size:14px;font-weight:750;display:flex;justify-content:space-between}
+.mt h5 small{font-weight:650;color:var(--muted);font-size:11px}
+.mt b{font-size:21px;font-weight:800;letter-spacing:-.03em}
+.mt .mb{height:7px;border-radius:4px;background:#F1EAC8;overflow:hidden}
+.mt .mb i{display:block;height:100%;border-radius:4px;background:var(--green)}
+.mt .chips{display:flex;gap:4px;flex-wrap:wrap}
+.mt .chips span{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--lilac)}
+.mt.sel{background:var(--ink);color:#FFFDF0}
+.mt.sel h5 small{color:#BFD1C6}.mt.sel .mb{background:rgba(255,253,240,.15)}
+.mt.past{opacity:.62}
+.mt.low b{color:var(--red)}
+.drawer{background:var(--card);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.drawer h4{margin:0;font-size:22px;font-weight:800;letter-spacing:-.03em}
+.dl{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-top:1px solid #F1EAC8}
+.dl:first-of-type{border-top:0}
+.dl b{font-weight:700}
+.dl.t{font-weight:800;font-size:15px;border-top:1.5px solid var(--line)}
+#variants{display:flex;flex-direction:column;gap:46px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.notes div{background:color-mix(in srgb,var(--pgfg) 5%,transparent);border:1px solid var(--pgline);border-radius:18px;padding:16px 18px}
+.notes h3{margin:0 0 6px;font-size:17px}
+.notes li,.notes p{color:var(--pgmuted);font-size:14px;margin:0 0 5px}
+.notes ul{margin:0;padding-left:18px}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="i-month" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+<symbol id="i-goal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/></symbol>
+<symbol id="i-pie" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5M6 9v10h12V9"/></symbol>
+</svg>
+<div class="wrap">
+<header>
+<h1>Finanzplaner: drei Entwürfe</h1>
+<p class="lead">Desktop-Ansicht im Design «Zitrone &amp; Tanne». Alle drei können dasselbe: Jahr und Monat planen, Ausgaben von Hand erfassen, Rücklagen ansparen, umschaltbar zwischen persönlich und Haushalt. Sie unterscheiden sich darin, wovon man ausgeht. Beispielzahlen, nicht eure.</p>
+</header>
+<div id="variants"></div>
+<section class="notes">
+<div><h3>Gemeinsam in allen Varianten</h3><ul><li>Umschalter <b>Persönlich | Haushalt</b> oben; Persönlich bleibt nur auf diesem Gerät.</li><li>Ausgaben erfassen mit Betrag, Kategorie, Datum, Notiz – Tastatur: Enter speichert, Tab springt weiter.</li><li>Rücklagen: jährliche Kosten (Steuern, GA, Versicherungen) automatisch auf Monate verteilt.</li><li>13. Monatslohn und Einmaliges nur im jeweiligen Monat.</li></ul></div>
+<div><h3>Noch zu entscheiden</h3><ul><li>Welche Variante – oder Teile kombinieren.</li><li>Sollen Rechnungen aus «Abrechnung» automatisch als Ist im Haushalts-Plan zählen?</li><li>Kategorien: diese Vorschläge oder eigene Liste.</li></ul></div>
+</section>
+</div>
+<script>
+const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const f=(n)=>{const s=Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,"'");return (n<0?'−':'')+s};
+const side=(on)=>`<nav class="side"><div class="brand"><i><svg class="ico" style="color:#0F3D35"><use href="#i-house"/></svg></i>Finanzen</div>
+${[['grid','Übersicht'],['cal','Jahr'],['month','Monat'],['goal','Rücklagen'],['list','Ausgaben'],['pie','Auswertung']].map(([i,t])=>`<a class="${t===on?'on':''}"><svg class="ico"><use href="#i-${i}"/></svg>${t}</a>`).join('')}
+<div class="sep"></div><small>Haushalt</small><a><svg class="ico"><use href="#i-swap"/></svg>Abrechnung</a></nav>`;
+const head=(title,extra='')=>`<div class="top"><h3>${title}</h3><span class="seg"><span class="on">Persönlich</span><span>Haushalt</span></span><span class="sp"></span>${extra}<span class="btn"><svg class="ico"><use href="#i-plus"/></svg>Ausgabe erfassen</span></div>`;
+// Jahresdaten (Beispiel)
+const rows=[
+ ['g','Einnahmen','c1'],['r','Lohn',Array(12).fill(5900)],['r','13. Monatslohn',[0,0,0,0,0,0,0,0,0,0,0,5900]],['r','Nebenerwerb',[0,0,400,0,0,400,0,0,400,0,0,400]],
+ ['g','Fixkosten','c2'],['r','Miete (Anteil)',Array(12).fill(1450)],['r','Krankenkasse',Array(12).fill(412)],['r','Handy & Abos',Array(12).fill(61)],['r','Versicherungen',[0,0,0,0,0,0,0,0,0,0,0,0]],
+ ['g','Variabel','c3'],['r','Lebensmittel',Array(12).fill(650)],['r','Freizeit & Ausgang',Array(12).fill(300)],['r','Kleider',[0,0,250,0,0,250,0,0,250,0,0,250]],
+ ['g','Rücklagen','c4'],['r','Steuern',Array(12).fill(500)],['r','Ferien',Array(12).fill(300)],['r','GA',Array(12).fill(322)],
+ ['g','Sparen','c1'],['r','Säule 3a',Array(12).fill(605)],
+];
+function yearTable(nowIdx=0,edit=[13,3]){
+ let inc=Array(12).fill(0),out=Array(12).fill(0),grp=null,html='',ri=0;
+ const head=`<thead><tr><th>2027</th>${MON.map((m,i)=>`<th class="${i===nowIdx?'now':''}">${m}</th>`).join('')}<th>Jahr</th></tr></thead>`;
+ for(const r of rows){
+  if(r[0]==='g'){grp=r[1];html+=`<tr class="g ${r[2]}"><td colspan="14">${r[1]}</td></tr>`;continue}
+  ri++;const v=r[2];v.forEach((x,i)=>{grp==='Einnahmen'?inc[i]+=x:out[i]+=x});
+  html+=`<tr class="r"><td>${r[1]}</td>${v.map((x,i)=>`<td class="${x?'':'dim'} ${i===nowIdx?'now':''} ${edit[0]===ri&&edit[1]===i?'edit':''}">${x?f(x):'–'}</td>`).join('')}<td class="sum">${f(v.reduce((a,b)=>a+b,0))}</td></tr>`;
+ }
+ const diff=inc.map((x,i)=>x-out[i]);
+ html+=`<tr class="s"><td>Einnahmen</td>${inc.map((x,i)=>`<td class="${i===nowIdx?'now':''}">${f(x)}</td>`).join('')}<td>${f(inc.reduce((a,b)=>a+b))}</td></tr>`;
+ html+=`<tr class="s"><td>Ausgaben &amp; Sparen</td>${out.map((x,i)=>`<td class="${i===nowIdx?'now':''}">${f(x)}</td>`).join('')}<td>${f(out.reduce((a,b)=>a+b))}</td></tr>`;
+ html+=`<tr class="tot"><td>Überschuss</td>${diff.map(x=>`<td class="${x<0?'neg':''}">${f(x)}</td>`).join('')}<td>${f(diff.reduce((a,b)=>a+b))}</td></tr>`;
+ return {table:`<table class="yt">${head}<tbody>${html}</tbody></table>`,inc,out,diff};
+}
+const Y=yearTable();
+const chart=()=>{const mx=Math.max(...Y.inc,...Y.out);return `<div class="chart">${MON.map((m,i)=>`<div><span class="bars"><i class="in" style="height:${Y.inc[i]/mx*96}px"></i><i style="height:${Y.out[i]/mx*96}px"></i></span>${m}</div>`).join('')}</div>`};
+const ring=(p,c='#46D36B')=>`<svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="17" fill="none" stroke="#F1EAC8" stroke-width="6"/><circle cx="22" cy="22" r="17" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${p*1.068} 200" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle" font-size="10" font-weight="700" fill="#0F3D35" font-family="Bricolage Grotesque,sans-serif">${p}%</text></svg>`;
+const goals=`<div class="card"><div class="hd"><h4>Rücklagen</h4><small>monatlich automatisch</small></div>
+ <div class="goal">${ring(92)}<span><b>Steuern 2026</b><small>5'500 von 6'000 · fällig 31. März</small></span><span class="pill">500/Mt</span></div>
+ <div class="goal">${ring(55,'#CDBDF6')}<span><b>Ferien Sardinien</b><small>1'980 von 3'600 · Juli 2027</small></span><span class="pill">300/Mt</span></div>
+ <div class="goal">${ring(25,'#E8C547')}<span><b>GA</b><small>966 von 3'860 · Erneuerung Sept.</small></span><span class="pill">322/Mt</span></div></div>`;
+const dues=`<div class="card"><div class="hd"><h4>Fällig im November</h4><small>3 von 5 bezahlt</small></div>
+ <div class="due"><span><b>Krankenkasse</b><small>CSS · 412.00</small></span><span class="tag">bezahlt</span></div>
+ <div class="due"><span><b>Miete</b><small>Anteil · 1'450.00</small></span><span class="tag">bezahlt</span></div>
+ <div class="due"><span><b>Serafe</b><small>jährlich · 335.00</small></span><span class="tag o">bis 30. Nov</span></div></div>`;
+const budget=(rowsB)=>rowsB.map(([n,ist,plan,cls])=>`<div class="br"><b>${n}</b><span class="tr"><i class="${cls||''}" style="width:${Math.min(100,ist/plan*100)}%"></i></span><span>${f(ist)} <small>von ${f(plan)}</small></span></div>`).join('');
+const B=[['Lebensmittel',712,650,'ov'],['Freizeit & Ausgang',184,300],['Haushalt & Drogerie',64,120],['Handy & Abos',61,61],['Miete',1450,1450],['Krankenkasse',412,412],['Geschenke',120,200,'wa']];
+const txs=`<div class="tx"><small>28. Nov</small><span>Migros · Wocheneinkauf</span><span class="pill">Lebensmittel</span><span>86.40</span></div>
+<div class="tx"><small>27. Nov</small><span>Kino Riffraff</span><span class="pill">Freizeit</span><span>38.00</span></div>
+<div class="tx"><small>25. Nov</small><span>Coop</span><span class="pill">Lebensmittel</span><span>54.15</span></div>`;
+const entry=`<div class="card"><div class="hd"><h4>Ausgabe erfassen</h4><small>Enter speichert</small></div><div class="form"><span class="inp v">86.40</span><span class="inp v">Lebensmittel ▾</span><span class="inp v">28.11.2026</span><span class="btn dk">Speichern</span></div></div>`;
+
+const A=`<div class="app">${side('Jahr')}<main class="main">${head('Jahresplan',`<span class="yr"><b>‹</b>2027<b>›</b></span>`)}
+${(()=>{const I=Y.inc.reduce((a,b)=>a+b),O=Y.out.reduce((a,b)=>a+b),D=I-O;return `<div class="kpis"><div class="kpi"><small>Einnahmen 2027</small><b>${f(I)}</b></div><div class="kpi"><small>Ausgaben, Rücklagen &amp; Sparen</small><b>${f(O)}</b></div><div class="kpi f"><small>Überschuss</small><b class="pos">${f(D)}</b><em>≈ ${f(D/12)} pro Monat</em></div><div class="kpi l"><small>Sparquote</small><b>${Math.round((7260+D)/I*100)}%</b><em>Säule 3a und Überschuss</em></div></div>`})()}
+<div class="card"><div class="hd"><h4>Einnahmen und Ausgaben je Monat</h4><span class="lg"><span><i style="background:#46D36B"></i>Einnahmen</span><span><i style="background:#0F3D35"></i>Ausgaben &amp; Sparen</span></span></div>${chart()}</div>
+<div class="card" style="overflow-x:auto">${Y.table}</div></main></div>`;
+
+const Bv=`<div class="app">${side('Monat')}<main class="main">${head('November 2026',`<span class="yr"><b>‹</b>Monat<b>›</b></span>`)}
+<div class="kpis"><div class="kpi"><small>Einnahmen</small><b>5'900</b></div><div class="kpi"><small>Geplant (inkl. Rücklagen)</small><b>4'600</b></div><div class="kpi l"><small>Ausgegeben bisher</small><b>4'210</b><em class="neg">Lebensmittel über Plan</em></div><div class="kpi f"><small>Bleibt diesen Monat</small><b class="pos">1'355</b><em>nach offener Serafe-Rechnung</em></div></div>
+${entry}
+<div class="cols"><div class="card"><div class="hd"><h4>Plan und Ist je Kategorie</h4><small>Balken = ausgegeben</small></div><div class="bud">${budget(B)}</div>
+<div class="hd" style="margin-top:18px"><h4>Letzte Ausgaben</h4><small>alle anzeigen</small></div>${txs}</div>
+<div style="display:flex;flex-direction:column;gap:14px">${goals}${dues}</div></div></main></div>`;
+
+const mvals=Y.diff.map((d,i)=>({d,ist:[0.94,0.97,0.9,1.02,0.95,0.92,1.1,0.96,0.9,0.93,0.98,0.85][i]}));
+const C=`<div class="app">${side('Übersicht')}<main class="main">${head('2026 auf einen Blick',`<span class="yr"><b>‹</b>2026<b>›</b></span>`)}
+<div class="cgrid"><div class="months">${MON.map((m,i)=>{const d=mvals[i].d+(i===6?-1800:0);const cls=[i<10?'past':'',i===10?'sel':'',d<0?'low':''].join(' ');
+ const chips=i===2?'<span>Steuern</span>':i===6?'<span>Ferien</span>':i===8?'<span>GA</span>':i===11?'<span>13. Lohn</span>':'';
+ return `<div class="mt ${cls}"><h5>${m}<small>${i<10?'abgeschlossen':i===10?'läuft':'geplant'}</small></h5><b>${d<0?'':'+'}${f(d)}</b><span class="mb"><i style="width:${Math.min(100,mvals[i].ist*80)}%"></i></span><span class="chips">${chips}</span></div>`}).join('')}</div>
+<div class="drawer"><h4>November</h4><span class="seg" style="align-self:flex-start"><span class="on">Plan</span><span>Ist</span></span>
+<div class="dl"><span>Lohn</span><b class="pos">+5'900</b></div><div class="dl"><span>Miete</span><b>1'450</b></div><div class="dl"><span>Krankenkasse</span><b>412</b></div><div class="dl"><span>Lebensmittel</span><b class="neg">712 / 650</b></div><div class="dl"><span>Freizeit</span><b>184 / 300</b></div><div class="dl"><span>Rücklagen</span><b>1'122</b></div><div class="dl"><span>Säule 3a</span><b>605</b></div><div class="dl t"><span>Bleibt</span><b class="pos">+1'355</b></div>
+<span class="btn" style="justify-content:center"><svg class="ico"><use href="#i-plus"/></svg>Ausgabe im November</span></div></div>
+${goals}</main></div>`;
+
+const V=[['A','Tabellenblatt','Geht vom Jahr aus: eine grosse, direkt bearbeitbare Tabelle wie in Excel – Kategorien × 12 Monate, Summen und Überschuss je Monat, darüber ein Verlaufsdiagramm. Ideal am Desktop, wenn man gern mit Zahlen arbeitet. Der Monat ist eine eigene Seite.',A],
+['B','Monats-Cockpit','Geht vom laufenden Monat aus: oben Kennzahlen, darunter Ausgabe erfassen, Plan gegen Ist je Kategorie als Balken, rechts Rücklagen und fällige Rechnungen. Das Jahr ist eine eigene Seite (wie A). Am nächsten an YNAB.',Bv],
+['C','Jahr in Kacheln','Geht vom Überblick aus: 12 Monatskacheln mit Überschuss und Fortschritt, Hinweise wie «Steuern» oder «13. Lohn» direkt in der Kachel; ein Klick öffnet den Monat im Seitenfenster rechts. Kompakt, wenig Tabelle.',C]];
+document.getElementById('variants').innerHTML=V.map(([l,n,w,h])=>`<section><div class="vh"><span class="l">${l}</span><h2>${n}</h2></div><p class="why">${w}</p><div class="frame">${h}</div></section>`).join('');
+</script>

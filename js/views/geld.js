@@ -1,23 +1,20 @@
-// Geld: gemeinsame Abrechnung, persönliche Planung und gemeinsames Moneyflow unter einem Tab, oben umschaltbar (wie Essen, js/views/essen.js).
-// Die Planung liegt nur auf diesem Gerät (js/planung.js). Jedes Gerät merkt sich, welcher Teil zuletzt offen war.
-// #abrechnung zeigt den zuletzt offenen Teil, #kosten die Abrechnung, #planung die Planung, #moneyflow das Moneyflow.
+// Geld: gemeinsame Abrechnung und Finanzplaner (js/views/finanzen.js) unter einem Tab, oben umschaltbar (wie Essen).
+// Jedes Gerät merkt sich, welcher Teil zuletzt offen war. #abrechnung zeigt den zuletzt offenen Teil, #kosten die
+// Abrechnung, #finanzen (auch die früheren #planung, #moneyflow) den Finanzplaner.
 
 import { refresh } from '../store.js';
 import { icon } from '../ui.js';
 import abrechnung from './abrechnung.js';
-import planung, { makePlanView } from './planung.js';
+import finanzen from './finanzen.js';
 
-// Moneyflow: dieselbe Ansicht wie die Planung, aber mit den gemeinsamen Daten (js/planung.js useShared)
-const moneyflow = makePlanView({ shared: true });
-
-const PARTS = [abrechnung, planung, moneyflow];
+const PARTS = [abrechnung, finanzen];
 const PART_KEY = 'haushalt.geld';
 
 let partId = (() => { try { const v = localStorage.getItem(PART_KEY); return PARTS.some((p) => p.id === v) ? v : 'abrechnung'; } catch { return 'abrechnung'; } })();
 const part = () => PARTS.find((p) => p.id === partId) || PARTS[0];
 
 function choose(id) {
-  const target = id === 'kosten' ? 'abrechnung' : id;
+  const target = id === 'kosten' ? 'abrechnung' : ['planung', 'moneyflow'].includes(id) ? 'finanzen' : id;
   if (!PARTS.some((p) => p.id === target)) return;
   partId = target;
   try { localStorage.setItem(PART_KEY, target); } catch { /* privates Fenster */ }
@@ -27,8 +24,10 @@ export default {
   id: 'abrechnung',
   tab: 'Geld',
   icon: 'wallet',
-  aliases: ['kosten', 'planung', 'moneyflow'],
+  aliases: ['kosten', 'finanzen', 'planung', 'moneyflow'],
   get title() { return part().title; },
+  // Für :root[data-view=…] im CSS (Finanzen am Desktop breit)
+  get viewKey() { return partId; },
 
   // Aufruf über #abrechnung (ohne Zusatz) zeigt den zuletzt offenen Teil; #planung, #moneyflow bzw. #kosten gezielt
   enter(id) { choose(id); },
@@ -46,6 +45,7 @@ export default {
       ...part().actions,
       geldPart(el) {
         choose(el.dataset.part);
+        document.documentElement.dataset.view = partId;
         document.getElementById('view-title').textContent = part().title;
         document.title = `${part().title} · Haushalt`;
         refresh();
