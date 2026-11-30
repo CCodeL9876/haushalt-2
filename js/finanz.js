@@ -4,7 +4,10 @@
 // Daten je Bereich (scope 'personal' | 'household'):
 //   categories [{ id, name, group }]            group: income | fixed | variable | reserve | saving
 //   plans      { '2027': { <catId>: [12 Beträge] } }   Plan je Monat (Jan … Dez)
-//   entries    [{ id, date: 'JJJJ-MM-TT', amount, catId, note }]   von Hand erfasst; Einnahmen-Kategorien = Eingang
+//   entries    [{ id, date: 'JJJJ-MM-TT', amount, catId, note, kind?, total?, split?, splitWith?, paid? }]
+//              von Hand erfasst; Einnahmen-Kategorien = Eingang. amount = was im Budget zählt (bei geteilten
+//              Rechnungen/Ausgaben nur der eigene Anteil), total = ganzer Betrag, split: 'half' | 'third' | 'custom'
+//              (fehlt = nur ich), splitWith: mit wem (Text). kind 'bill' = Rechnung: date = fällig, paid = bezahlt
 //   reserves   [{ id, name, target, due: 'JJJJ-MM', start, catId }]   Rücklage: Ziel, fällig, Startbetrag;
 //              Einzahlungen = Buchungen in der Kategorie catId (Gruppe «Rücklagen»)
 
@@ -74,6 +77,16 @@ export const francs = (cents) => {
   return `${n < 0 ? '−' : ''}${String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '’')}`;
 };
 
+// Eigener Anteil eines Betrags: Hälfte, Drittel oder selbst angegeben; ohne Aufteilung der ganze Betrag
+export function shareOf(total, split, custom = 0) {
+  if (split === 'half') return Math.round(total / 2);
+  if (split === 'third') return Math.round(total / 3);
+  if (split === 'custom') return Math.min(total, Math.max(0, custom || 0));
+  return total;
+}
+export const othersShare = (e) => (e.total && e.total > e.amount ? e.total - e.amount : 0);
+export const isOpenBill = (e) => e.kind === 'bill' && !e.paid;
+
 export const planOf = (data, year, catId) => data.plans[year]?.[catId] || zeros();
 export const isIncome = (data, catId) => data.categories.find((c) => c.id === catId)?.group === 'income';
 
@@ -93,11 +106,22 @@ export function fillYear(data, year, catId, fromMonth = null) {
   data.plans[year][catId] = Array(12).fill(row[m]);
 }
 
-// Summen des Jahresplans je Monat: Einnahmen, Ausgaben (alles andere), Überschuss, je Gruppe
-export function yearSums(data, year) {
+// Erfasstes («Ist») je Kategorie und Monat eines Jahres: { catId: [12] }
+export function istOf(data, year) {
+  const out = {};
+  for (const e of data.entries) {
+    if (!e.date?.startsWith(`${year}-`)) continue;
+    (out[e.catId] ||= zeros())[Number(e.date.slice(5, 7)) - 1] += e.amount;
+  }
+  return out;
+}
+
+// Summen je Monat: Einnahmen, Ausgaben (alles andere), Überschuss, je Gruppe – aus dem Plan oder dem Erfassten
+export function yearSums(data, year, source = 'plan') {
   const inc = zeros(); const out = zeros(); const byGroup = Object.fromEntries(GROUPS.map(([g]) => [g, zeros()]));
+  const ist = source === 'ist' ? istOf(data, year) : null;
   for (const c of data.categories) {
-    planOf(data, year, c.id).forEach((v, m) => {
+    (ist ? ist[c.id] || zeros() : planOf(data, year, c.id)).forEach((v, m) => {
       (c.group === 'income' ? inc : out)[m] += v;
       if (byGroup[c.group]) byGroup[c.group][m] += v;
     });

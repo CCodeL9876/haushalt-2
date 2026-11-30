@@ -1,23 +1,25 @@
-// Geld → Finanzen: Finanzplaner mit Jahresplan (Tabelle, Kategorien × Monate), Monat (Ausgaben erfassen, Plan gegen
-// Ist, Buchungen) und Rücklagen. Umschaltbar «Persönlich» | «Haushalt»; beides nur auf diesem Gerät (js/finanz.js).
+// Geld → Finanzen: Finanzplaner mit Jahresplan (Tabelle, Kategorien × Monate, Plan oder Ist), Monat (Ausgaben und
+// Rechnungen erfassen – auf Wunsch geteilt, im Budget zählt dann nur der eigene Anteil –, Plan gegen Ist, Buchungen),
+// alle Rechnungen & Ausgaben (Suche, Filter, offen/bezahlt) und Rücklagen. Umschaltbar «Persönlich» | «Haushalt»; beides nur auf diesem Gerät (js/finanz.js).
 // Am Desktop mit Seitennavigation links und breiter Tabelle, am iPhone untereinander.
 
-import { refresh } from '../store.js';
+import { refresh, state } from '../store.js';
 import { closeSheet, esc, icon, money, openSheet, toast } from '../ui.js';
 import { todayKey } from '../dates.js';
 import {
-  GROUPS, fid, fillYear, francs, groupName, loadData, monthEntries, monthSummary, parseAmount, planOf, reserveStatus,
-  saveData, setPlan, yearSums,
+  GROUPS, fid, fillYear, francs, groupName, isOpenBill, istOf, loadData, monthEntries, monthSummary, othersShare, parseAmount,
+  planOf, reserveStatus, saveData, setPlan, shareOf, yearSums,
 } from '../finanz.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const MONTHS_LONG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const PAGES = [['jahr', 'Jahr', 'calendar'], ['monat', 'Monat', 'chart'], ['ruecklagen', 'Rücklagen', 'star']];
+const PAGES = [['jahr', 'Jahr', 'calendar'], ['monat', 'Monat', 'chart'], ['buchungen', 'Rechnungen & Ausgaben', 'receipt'], ['ruecklagen', 'Rücklagen', 'star']];
+const SPLITS = [['none', 'Nur ich'], ['half', 'Hälfte (50 %)'], ['third', 'Ein Drittel'], ['custom', 'Eigener Anteil …']];
 const SCOPES = [['personal', 'Persönlich', 'lock'], ['household', 'Haushalt', 'users']];
 
 const UI_KEY = 'haushalt.finanzen.ui';
 const now = new Date();
-let ui = { page: 'monat', scope: 'personal', year: now.getFullYear(), month: now.getMonth() };
+let ui = { page: 'monat', scope: 'personal', year: now.getFullYear(), month: now.getMonth(), yearMode: 'plan', f: { q: '', cat: '', kind: 'all', status: 'all' } };
 try { ui = { ...ui, ...JSON.parse(localStorage.getItem(UI_KEY)), year: now.getFullYear(), month: now.getMonth() }; } catch { /* Standard */ }
 const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify({ page: ui.page, scope: ui.scope })); } catch { /* privates Fenster */ } };
 
@@ -27,6 +29,7 @@ function commit() {
   if (!saveData(ui.scope, data())) toast('Nicht gespeichert – Speicher dieses Browsers voll oder gesperrt');
   refresh();
 }
+const isIncomeCat = (id) => data().categories.find((c) => c.id === id)?.group === 'income';
 const catName = (id) => data().categories.find((c) => c.id === id)?.name || 'Ohne Kategorie';
 const isCurrentYear = () => ui.year === now.getFullYear();
 
@@ -53,6 +56,7 @@ function chartHtml(s) {
 
 function yearTable(d, s) {
   const cur = isCurrentYear() ? now.getMonth() : -1;
+  const ist = ui.yearMode === 'ist' ? istOf(d, ui.year) : null;
   const th = MONTHS.map((m, i) => `<th scope="col" class="${i === cur ? 'now' : ''}">${m}</th>`).join('');
   let body = '';
   for (const [g, label] of GROUPS) {
@@ -60,11 +64,11 @@ function yearTable(d, s) {
     body += `<tr class="fin-g g-${g}"><th scope="rowgroup" colspan="14"><span>${label}</span>
       <button type="button" class="link-btn" data-action="finAddCat" data-group="${g}">${icon('plus', 'icon-xs')} Kategorie</button></th></tr>`;
     for (const c of cats) {
-      const row = planOf(d, ui.year, c.id);
+      const row = ist ? ist[c.id] || Array(12).fill(0) : planOf(d, ui.year, c.id);
       body += `<tr class="fin-r"><th scope="row"><button type="button" class="fin-cat" data-action="finEditCat" data-id="${c.id}">${esc(c.name)}</button></th>
-        ${row.map((v, m) => `<td class="${m === cur ? 'now' : ''}"><input class="fin-cell" id="fc-${c.id}-${m}" inputmode="decimal" autocomplete="off" data-change="finCell" data-cat="${c.id}" data-m="${m}" value="${v ? francs(v) : ''}" placeholder="–" aria-label="${esc(c.name)} ${MONTHS_LONG[m]}"></td>`).join('')}
+        ${row.map((v, m) => (ist ? `<td class="${m === cur ? 'now' : ''}"><span class="fin-ro">${v ? francs(v) : '–'}</span></td>` : `<td class="${m === cur ? 'now' : ''}"><input class="fin-cell" id="fc-${c.id}-${m}" inputmode="decimal" autocomplete="off" data-change="finCell" data-cat="${c.id}" data-m="${m}" value="${v ? francs(v) : ''}" placeholder="–" aria-label="${esc(c.name)} ${MONTHS_LONG[m]}"></td>`)).join('')}
         <td class="fin-sum">${francs(row.reduce((a, b) => a + b, 0))}
-          <button type="button" class="fin-fill" data-action="finFill" data-cat="${c.id}" title="Ersten Betrag auf alle Monate übertragen" aria-label="${esc(c.name)}: auf alle Monate übertragen">${icon('right', 'icon-xs')}</button></td></tr>`;
+          ${ist ? '' : `<button type="button" class="fin-fill" data-action="finFill" data-cat="${c.id}" title="Ersten Betrag auf alle Monate übertragen" aria-label="${esc(c.name)}: auf alle Monate übertragen">${icon('right', 'icon-xs')}</button>`}</td></tr>`;
     }
   }
   const sumRow = (label, arr, total, cls) => `<tr class="${cls}"><th scope="row">${label}</th>${arr.map((v, m) => `<td class="${m === cur ? 'now' : ''}${v < 0 ? ' neg' : ''}">${francs(v)}</td>`).join('')}<td class="fin-sum${total < 0 ? ' neg' : ''}">${francs(total)}</td></tr>`;
@@ -77,18 +81,21 @@ function yearTable(d, s) {
 
 function yearPage() {
   const d = data();
-  const s = yearSums(d, ui.year);
+  const s = yearSums(d, ui.year, ui.yearMode);
+  const istMode = ui.yearMode === 'ist';
   const saving = s.byGroup.saving.reduce((a, b) => a + b, 0);
   const quote = s.incTotal ? Math.round(((saving + Math.max(0, s.diffTotal)) / s.incTotal) * 100) : 0;
   return `${head(`Jahresplan ${ui.year}`, `<button type="button" class="icon-btn" data-action="finYear" data-d="-1" aria-label="Vorjahr">${icon('left')}</button><b>${ui.year}</b><button type="button" class="icon-btn" data-action="finYear" data-d="1" aria-label="Nächstes Jahr">${icon('right')}</button>`)}
     <div class="fin-kpis">
-      ${kpi(`Einnahmen ${ui.year}`, francs(s.incTotal))}
+      ${kpi(`Einnahmen ${ui.year}${istMode ? ' (erfasst)' : ''}`, francs(s.incTotal))}
       ${kpi('Ausgaben, Rücklagen & Sparen', francs(s.outTotal))}
       ${kpi('Überschuss', francs(s.diffTotal), s.incTotal ? `≈ ${francs(s.diffTotal / 12)} pro Monat` : '', `dark${s.diffTotal < 0 ? ' is-neg' : ''}`)}
       ${kpi('Sparquote', `${quote}%`, 'Sparen und Überschuss', 'lilac')}
     </div>
     ${s.incTotal || s.outTotal ? `<div class="card fin-card"><div class="fin-card-h"><h3>Einnahmen und Ausgaben je Monat</h3><span class="fin-legend"><span><i class="in"></i>Einnahmen</span><span><i></i>Ausgaben &amp; Sparen</span></span></div>${chartHtml(s)}</div>` : ''}
-    <div class="card fin-card"><div class="fin-card-h"><h3>Plan je Monat</h3><small class="muted">Beträge in Franken · Enter oder Tab übernimmt · ${icon('right', 'icon-xs')} überträgt den ersten Betrag auf alle Monate</small></div>${yearTable(d, s)}</div>`;
+    <div class="card fin-card"><div class="fin-card-h"><h3>${istMode ? 'Erfasst je Monat' : 'Plan je Monat'}</h3>
+      <div class="seg fin-mode" role="group" aria-label="Plan oder Ist"><button type="button" class="seg-btn" data-action="finYearMode" data-id="plan" aria-pressed="${!istMode}">Plan</button><button type="button" class="seg-btn" data-action="finYearMode" data-id="ist" aria-pressed="${istMode}">Ist</button></div>
+      <small class="muted fin-mode-hint">${istMode ? 'Summe der erfassten Beträge (bei geteilten nur dein Anteil) · bearbeiten im Monat' : `Beträge in Franken · Enter oder Tab übernimmt · ${icon('right', 'icon-xs')} überträgt den ersten Betrag auf alle Monate`}</small></div>${yearTable(d, s)}</div>`;
 }
 
 // ---------- Monat ----------
@@ -104,13 +111,25 @@ function categoryOptions(selected) {
 function entryForm() {
   const curMonth = isCurrentYear() && ui.month === now.getMonth();
   const date = curMonth ? todayKey() : `${ui.year}-${String(ui.month + 1).padStart(2, '0')}-01`;
+  const names = [...new Set((state.members || []).map((m) => m.name).filter(Boolean))];
   return `<form class="card fin-card fin-entry" data-form="finEntry" novalidate>
-    <div class="fin-card-h"><h3>Ausgabe erfassen</h3><small class="muted">Einnahmen: Kategorie unter «Einnahmen» wählen</small></div>
+    <div class="fin-card-h"><h3>Erfassen</h3><small class="muted">Einnahmen: Kategorie unter «Einnahmen» wählen</small></div>
+    <div class="fin-entry-top">
+      <div class="seg" role="group" aria-label="Art">
+        <label class="seg-btn"><input type="radio" name="kind" value="expense" data-input="finForm" checked> Ausgabe</label>
+        <label class="seg-btn"><input type="radio" name="kind" value="bill" data-input="finForm"> Rechnung</label>
+      </div>
+      <label class="fin-inline"><span>Aufteilung</span><select class="select" id="fe-split" name="split" data-input="finForm">${SPLITS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
+      <label class="fin-inline fe-custom" hidden><span>Mein Anteil</span><input class="input" id="fe-share" name="share" inputmode="decimal" placeholder="z. B. 80" autocomplete="off"></label>
+      <label class="fin-inline fe-with" hidden><span>Geteilt mit</span><input class="input" id="fe-with" name="with" list="fe-names" placeholder="z. B. ${esc(names[0] || 'Noemi')}" maxlength="40" autocomplete="off"></label>
+      <datalist id="fe-names">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
+    </div>
     <div class="fin-entry-row">
-      <input class="input" id="fe-amount" name="amount" inputmode="decimal" placeholder="Betrag, z. B. 86.40" autocomplete="off" required>
-      <select class="select" id="fe-cat" name="cat">${categoryOptions(ui.lastCat)}</select>
-      <input class="input" id="fe-date" name="date" type="date" value="${date}">
-      <input class="input" id="fe-note" name="note" placeholder="Notiz (optional)" maxlength="80" autocomplete="off">
+      <input class="input" id="fe-amount" name="amount" inputmode="decimal" placeholder="Betrag (ganz), z. B. 86.40" autocomplete="off" required aria-label="Betrag">
+      <select class="select" id="fe-cat" name="cat" aria-label="Kategorie">${categoryOptions(ui.lastCat)}</select>
+      <input class="input" id="fe-date" name="date" type="date" value="${date}" aria-label="Datum">
+      <input class="input" id="fe-note" name="note" placeholder="Notiz, z. B. Swisscom" maxlength="80" autocomplete="off" aria-label="Notiz">
+      <label class="check-field fe-paid" hidden><input type="checkbox" name="paid"> bezahlt</label>
       <button type="submit" class="btn btn-primary">${icon('plus', 'icon-sm')} Speichern</button>
     </div>
   </form>`;
@@ -127,15 +146,24 @@ function budgetRows(s) {
   }).join('');
 }
 
+// Eine Buchung: Datum, Notiz mit Hinweisen (Rechnung offen/bezahlt, geteilt), Kategorie, eigener Anteil (und ganzer Betrag)
+function entryRow(e) {
+  const others = othersShare(e);
+  const hints = [];
+  if (e.kind === 'bill') hints.push(e.paid ? '<span class="fin-tag ok">Rechnung · bezahlt</span>' : `<span class="fin-tag open">Rechnung · offen, fällig ${Number(e.date.slice(8))}. ${MONTHS[Number(e.date.slice(5, 7)) - 1]}</span>`);
+  if (others) hints.push(`<span class="fin-tag split">geteilt${e.splitWith ? ` mit ${esc(e.splitWith)}` : ''} · Anteil anderer ${money(others)}</span>`);
+  return `<li>
+    <small>${Number(e.date.slice(8))}. ${MONTHS[Number(e.date.slice(5, 7)) - 1]}</small>
+    <span class="fin-tx-n"><span>${esc(e.note || catName(e.catId))}</span>${hints.length ? `<span class="fin-tx-h">${hints.join('')}</span>` : ''}</span>
+    <span class="fin-pill">${esc(catName(e.catId))}</span>
+    <span class="fin-tx-a"><b>${money(e.amount)}</b>${others ? `<small>von ${money(e.total)}</small>` : ''}</span>
+    <span class="fin-tx-x">${e.kind === 'bill' ? `<button type="button" class="icon-btn${e.paid ? ' is-on' : ''}" data-action="finPaid" data-id="${e.id}" aria-pressed="${!!e.paid}" aria-label="${e.paid ? 'Wieder offen' : 'Als bezahlt markieren'}">${icon('check', 'icon-sm')}</button>` : ''}<button type="button" class="icon-btn" data-action="finDelEntry" data-id="${e.id}" aria-label="Buchung löschen">${icon('trash', 'icon-sm')}</button></span>
+  </li>`;
+}
+
 function entriesHtml(list) {
   if (!list.length) return '<p class="muted small" style="margin:4px 0 0">Noch keine Buchungen in diesem Monat.</p>';
-  return `<ul class="fin-tx">${list.map((e) => `<li>
-    <small>${Number(e.date.slice(8))}. ${MONTHS[Number(e.date.slice(5, 7)) - 1]}</small>
-    <span class="fin-tx-n">${esc(e.note || catName(e.catId))}</span>
-    <span class="fin-pill">${esc(catName(e.catId))}</span>
-    <b>${money(e.amount)}</b>
-    <button type="button" class="icon-btn" data-action="finDelEntry" data-id="${e.id}" aria-label="Buchung löschen">${icon('trash', 'icon-sm')}</button>
-  </li>`).join('')}</ul>`;
+  return `<ul class="fin-tx">${list.map(entryRow).join('')}</ul>`;
 }
 
 function reservesMini(d) {
@@ -164,6 +192,42 @@ function monthPage() {
         <div class="fin-card-h" style="margin-top:18px"><h3>Buchungen</h3></div>${entriesHtml(monthEntries(d, ui.year, ui.month))}</div>
       <div class="fin-side">${reservesMini(d)}</div>
     </div>`;
+}
+
+// ---------- Rechnungen & Ausgaben ----------
+function bookingsPage() {
+  const d = data();
+  const f = ui.f;
+  const q = f.q.trim().toLowerCase();
+  const list = d.entries
+    .filter((e) => e.date?.startsWith(`${ui.year}-`))
+    .filter((e) => !f.cat || e.catId === f.cat)
+    .filter((e) => f.kind === 'all' || (f.kind === 'bill' ? e.kind === 'bill' : e.kind !== 'bill'))
+    .filter((e) => f.status === 'all' || (f.status === 'open' ? isOpenBill(e) : e.kind === 'bill' && e.paid))
+    .filter((e) => !q || `${e.note} ${catName(e.catId)} ${e.splitWith || ''}`.toLowerCase().includes(q))
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.id > a.id ? 1 : -1));
+  const sum = (fn) => list.reduce((s, e) => s + fn(e), 0);
+  const openBills = d.entries.filter(isOpenBill);
+  const months = [...new Set(list.map((e) => e.date.slice(0, 7)))];
+  const segBtns = (key, opts) => opts.map(([v, l]) => `<button type="button" class="seg-btn" data-action="finFilterSet" data-key="${key}" data-id="${v}" aria-pressed="${f[key] === v}">${l}</button>`).join('');
+  return `${head('Rechnungen & Ausgaben', `<button type="button" class="icon-btn" data-action="finYear" data-d="-1" aria-label="Vorjahr">${icon('left')}</button><b>${ui.year}</b><button type="button" class="icon-btn" data-action="finYear" data-d="1" aria-label="Nächstes Jahr">${icon('right')}</button>`)}
+    <div class="fin-kpis">
+      ${kpi('Gefunden', String(list.length), f.q || f.cat || f.kind !== 'all' || f.status !== 'all' ? 'mit Filter' : `alle aus ${ui.year}`)}
+      ${kpi('Ausgaben (dein Anteil)', francs(sum((e) => (isIncomeCat(e.catId) ? 0 : e.amount))), list.some((e) => isIncomeCat(e.catId)) ? `Einnahmen ${francs(sum((e) => (isIncomeCat(e.catId) ? e.amount : 0)))}` : '')}
+      ${kpi('Anteil anderer', francs(sum(othersShare)), 'bei geteilten Beträgen', 'lilac')}
+      ${kpi('Offene Rechnungen', francs(openBills.reduce((s, e) => s + (e.total || e.amount), 0)), openBills.length ? `${openBills.length} offen (alle Jahre)` : 'nichts offen', `dark${openBills.length ? ' is-neg' : ''}`)}
+    </div>
+    <div class="card fin-card fin-filters">
+      <label class="search fin-search">${icon('search')}<input class="input" id="ff-q" type="search" data-input="finFilter" data-key="q" value="${esc(f.q)}" placeholder="Suchen: Notiz, Kategorie, Person" autocomplete="off"></label>
+      <select class="select" id="ff-cat" data-input="finFilter" data-key="cat" aria-label="Kategorie"><option value="">Alle Kategorien</option>${categoryOptions(f.cat)}</select>
+      <div class="seg" role="group" aria-label="Art">${segBtns('kind', [['all', 'Alle'], ['expense', 'Ausgaben'], ['bill', 'Rechnungen']])}</div>
+      <div class="seg" role="group" aria-label="Status">${segBtns('status', [['all', 'Alle'], ['open', 'Offen'], ['paid', 'Bezahlt']])}</div>
+    </div>
+    ${months.length ? months.map((k) => {
+      const items = list.filter((e) => e.date.startsWith(k));
+      const [y, m] = k.split('-').map(Number);
+      return `<div class="card fin-card"><div class="fin-card-h"><h3>${MONTHS_LONG[m - 1]} ${y}</h3><small class="muted">${items.length} · Ausgaben (dein Anteil) ${money(items.reduce((s, e) => s + (isIncomeCat(e.catId) ? 0 : e.amount), 0))}</small></div><ul class="fin-tx">${items.map(entryRow).join('')}</ul></div>`;
+    }).join('') : '<div class="empty"><strong>Nichts gefunden</strong>Filter anpassen oder im Monat etwas erfassen.</div>'}`;
 }
 
 // ---------- Rücklagen ----------
@@ -261,7 +325,7 @@ export default {
 
   render() {
     const page = PAGES.some(([id]) => id === ui.page) ? ui.page : 'monat';
-    const content = page === 'jahr' ? yearPage() : page === 'ruecklagen' ? reservesPage() : monthPage();
+    const content = page === 'jahr' ? yearPage() : page === 'ruecklagen' ? reservesPage() : page === 'buchungen' ? bookingsPage() : monthPage();
     return `<div class="fin">
       <nav class="fin-nav" aria-label="Finanzen">${PAGES.map(([id, label, ic]) => `
         <button type="button" class="fin-nav-btn" data-action="finPage" data-id="${id}" aria-current="${id === page ? 'page' : 'false'}">${icon(ic, 'icon-sm')}<span>${label}</span></button>`).join('')}
@@ -275,6 +339,15 @@ export default {
     finPage(el) { ui.page = el.dataset.id; saveUi(); refresh(); window.scrollTo(0, 0); },
     finScope(el) { ui.scope = el.dataset.id; saveUi(); refresh(); },
     finYear(el) { ui.year += Number(el.dataset.d); refresh(); },
+    finYearMode(el) { ui.yearMode = el.dataset.id; refresh(); },
+    finFilterSet(el) { ui.f = { ...ui.f, [el.dataset.key]: el.dataset.id }; refresh(); },
+    finPaid(el) {
+      const e = data().entries.find((x) => x.id === el.dataset.id);
+      if (!e) return;
+      e.paid = !e.paid;
+      commit();
+      toast(e.paid ? 'Als bezahlt markiert' : 'Wieder offen');
+    },
     finMonth(el) {
       const m = ui.month + Number(el.dataset.d);
       ui.year += Math.floor(m / 12);
@@ -300,6 +373,26 @@ export default {
     },
   },
 
+  input: {
+    // Erfassen: Felder je nach Art und Aufteilung ein- und ausblenden
+    finForm(el) {
+      const form = el.closest('form');
+      const split = form.elements.split.value;
+      const bill = form.elements.kind.value === 'bill';
+      form.querySelector('.fe-custom').hidden = split !== 'custom';
+      form.querySelector('.fe-with').hidden = split === 'none';
+      form.querySelector('.fe-paid').hidden = !bill;
+      form.elements.date.setAttribute('aria-label', bill ? 'Fällig am' : 'Datum');
+      form.elements.date.title = bill ? 'Fällig am' : 'Datum';
+    },
+    finFilter(el) {
+      ui.f = { ...ui.f, [el.dataset.key]: el.value };
+      refresh();
+      // Nach dem Neuzeichnen den Cursor ans Ende des Suchfelds (sonst springt er an den Anfang)
+      if (el.id === 'ff-q') { const q = document.getElementById('ff-q'); q?.setSelectionRange?.(q.value.length, q.value.length); }
+    },
+  },
+
   change: {
     finCell(el) {
       const cents = parseAmount(el.value);
@@ -313,14 +406,21 @@ export default {
     // Enter in einer Zelle: Wert übernehmen (das Feld verliert den Fokus → change)
     finTable() { document.activeElement?.blur(); },
     finEntry(form) {
-      const amount = parseAmount(form.elements.amount.value);
-      if (!amount) { toast('Betrag eingeben, z. B. 86.40'); form.elements.amount.focus(); return; }
+      const total = parseAmount(form.elements.amount.value);
+      if (!total) { toast('Betrag eingeben, z. B. 86.40'); form.elements.amount.focus(); return; }
+      const split = form.elements.split.value;
+      const custom = split === 'custom' ? parseAmount(form.elements.share.value) : 0;
+      if (split === 'custom' && (custom === null || custom > total)) { toast('Mein Anteil: Betrag bis höchstens zum ganzen Betrag'); form.elements.share.focus(); return; }
+      const bill = form.elements.kind.value === 'bill';
       const catId = form.elements.cat.value;
-      const date = form.elements.date.value || todayKey();
-      data().entries.push({ id: fid(), date, amount, catId, note: form.elements.note.value.trim() });
+      const amount = shareOf(total, split, custom);
+      const e = { id: fid(), date: form.elements.date.value || todayKey(), amount, catId, note: form.elements.note.value.trim() };
+      if (split !== 'none') Object.assign(e, { total, split, splitWith: form.elements.with.value.trim() });
+      if (bill) Object.assign(e, { kind: 'bill', paid: form.elements.paid.checked });
+      data().entries.push(e);
       ui.lastCat = catId;
       commit();
-      toast(`${money(amount)} · ${catName(catId)} erfasst`);
+      toast(`${bill ? 'Rechnung' : 'Ausgabe'} ${money(total)} erfasst${split !== 'none' ? ` · dein Anteil ${money(amount)}` : ''}`);
       requestAnimationFrame(() => document.getElementById('fe-amount')?.focus());
     },
   },

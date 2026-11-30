@@ -1640,3 +1640,33 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
   .fin-cols { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
   .fin-title { font-size: var(--fs-4xl); }
 }
+
+/* Finanzen: Erfassen mit Art/Aufteilung, Buchungen mit Hinweisen, Filter, Plan | Ist */
+.fin-entry-top { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin-bottom: 10px; }
+.fin-entry-top .seg { margin: 0; }
+.fin-inline { display: grid; gap: 3px; min-width: 0; }
+.fin-inline > span { font-size: var(--fs-2xs); font-weight: 700; color: var(--muted); }
+.fin-inline .select, .fin-inline .input { min-height: 40px; padding: 6px 10px; }
+.fin-entry .check-field { margin: 0; min-height: 46px; white-space: nowrap; }
+.fin-ro { display: block; padding: 6px 4px; }
+.fin-mode { margin: 0 0 0 auto; }
+.fin-mode-hint { flex-basis: 100%; }
+.fin-tx li { grid-template-columns: 4.2em minmax(0, 1fr) auto auto auto; }
+.fin-tx-n { display: grid; gap: 3px; min-width: 0; }
+.fin-tx-n > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-tx-h { display: flex; flex-wrap: wrap; gap: 4px; }
+.fin-tag { display: inline-block; max-width: 100%; padding: 1px 8px; border-radius: 10px; font-size: var(--fs-2xs); font-weight: 700; }
+.fin-tag.open { background: color-mix(in srgb, var(--minus) 14%, transparent); color: var(--minus); }
+.fin-tag.ok { background: var(--accent-tint); color: var(--accent-text); }
+.fin-tag.split { background: var(--tile-1-bg); color: var(--tile-text); }
+.fin-tx-a { display: grid; justify-items: end; line-height: 1.2; }
+.fin-tx-a small { color: var(--muted); font-size: var(--fs-2xs); font-weight: 650; }
+.fin-tx-x { display: flex; }
+.fin-tx-x .icon-btn.is-on { color: var(--accent-text); background: var(--accent-tint); }
+.fin-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.fin-filters .seg { margin: 0; }
+.fin-search { flex: 1 1 240px; margin: 0; }
+.fin-filters .select { width: auto; flex: 0 1 220px; }
+@media (min-width: 720px) {
+  .fin-entry-row { grid-template-columns: 1fr 1.1fr 0.9fr 1.3fr auto auto; }
+}

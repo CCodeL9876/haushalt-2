@@ -5,7 +5,7 @@
 import { balances } from '../js/settle.js';
 import { parseMoney } from '../js/ui.js';
 import { pull, session, startShared, state, update } from '../js/store.js';
-import { emptyData, fillYear, loadData, monthSummary, parseAmount, reserveStatus, saveData, setPlan, yearSums } from '../js/finanz.js';
+import { emptyData, fillYear, isOpenBill, loadData, monthSummary, othersShare, parseAmount, reserveStatus, saveData, setPlan, shareOf, yearSums } from '../js/finanz.js';
 import { loadMystrom, mystrom, mystromAvailable, mystromDevice, setMystrom } from '../js/mystrom.js';
 import { fridgeMatch, pickMenus } from '../js/menuroll.js';
 import { donutSvg } from '../js/donut.js';
@@ -221,6 +221,12 @@ function testFinanz() {
   const mem = { v: {}, getItem(k) { return this.v[k] ?? null; }, setItem(k, val) { this.v[k] = val; } };
   saveData('household', d, mem);
   eq('Finanzen: speichern und laden', loadData('household', mem).entries.length, 3);
+  eq('Finanzen: eigener Anteil', [shareOf(20000, 'half'), shareOf(30000, 'third'), shareOf(20000, 'custom', 8000), shareOf(20000, 'none'), shareOf(20000, 'custom', 99999)], [10000, 10000, 8000, 20000, 20000]);
+  const bill = { id: 'b1', date: '2027-03-30', amount: 10000, total: 20000, split: 'half', catId: cat('Lebensmittel'), kind: 'bill', paid: false, note: 'Strom' };
+  d.entries.push(bill);
+  eq('Finanzen: geteilte Rechnung – Anteil anderer, offen', [othersShare(bill), isOpenBill(bill)], [10000, true]);
+  eq('Finanzen: im Budget zählt nur der eigene Anteil', monthSummary(d, 2027, 2).outIst, 72000 + 10000);
+  eq('Finanzen: Jahr «Ist» summiert Erfasstes', yearSums(d, 2027, 'ist').inc[2], 590000);
   eq('Finanzen: Haushalt startet mit eigenen Kategorien', loadData('household', { getItem: () => null }).categories.some((c) => c.name === 'Nebenkosten'), true);
 }
 
