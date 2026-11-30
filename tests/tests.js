@@ -5,7 +5,7 @@
 import { balances } from '../js/settle.js';
 import { parseMoney } from '../js/ui.js';
 import { pull, session, startShared, state, update } from '../js/store.js';
-import { emptyData, fillYear, isOpenBill, loadData, monthSummary, othersShare, parseAmount, reserveStatus, saveData, setPlan, shareOf, yearSums } from '../js/finanz.js';
+import { emptyData, fillYear, isOpenBill, loadData, monthSummary, othersShare, parseAmount, potStatus, saveData, setPlan, shareOf, yearSums } from '../js/finanz.js';
 import { loadMystrom, mystrom, mystromAvailable, mystromDevice, setMystrom } from '../js/mystrom.js';
 import { fridgeMatch, pickMenus } from '../js/menuroll.js';
 import { donutSvg } from '../js/donut.js';
@@ -216,8 +216,22 @@ function testFinanz() {
   // Bleibt = 5'900 Lohn − max(650 Plan, 720 Ist) Lebensmittel − 500 Steuern
   eq('Finanzen: Monat Plan/Ist und Bleibt', [ms.incomeIst, ms.outIst, ms.left], [590000, 72000, 590000 - 72000 - 50000]);
   d.entries.push({ id: 'e3', date: '2027-01-31', amount: 100000, catId: cat('Steuern'), note: '' });
-  const st = reserveStatus(d, { target: 600000, start: 200000, due: '2027-06', catId: cat('Steuern') }, new Date(2027, 1, 15));
-  eq('Finanzen: Rücklage (angespart, Monate, pro Monat, %)', [st.saved, st.monthsLeft, st.perMonth, st.pct], [300000, 5, 60000, 50]);
+  // Topf Gesamtziel: 6'000 bis Juni, 2'000 schon da, Jan–Dez je 500 geplant; im Januar 1'000 ausgegeben (Buchung e3)
+  const steuern = d.categories.find((c) => c.name === 'Steuern');
+  steuern.goal = { type: 'total', amount: 600000, due: '2027-06', start: 200000, since: '2027-01' };
+  const pt = potStatus(d, steuern, 2027, 1); // Februar
+  // Februar: nötig 3'500 / 5 Monate = 700, zugewiesen sind 500 → fehlen 200
+  eq('Töpfe: Gesamtziel (zugewiesen, nötig/Mt, fehlt, Monate, Stand, %)', [pt.assigned, pt.required, pt.need, pt.monthsLeft, pt.balance, pt.pct], [300000, 70000, 20000, 5, 200000, 50]);
+  const lm = d.categories.find((c) => c.name === 'Lebensmittel');
+  lm.goal = { type: 'monthly', amount: 70000 };
+  const pm = potStatus(d, lm, 2027, 2); // März: 650 zugewiesen, 720 ausgegeben
+  eq('Töpfe: fix pro Monat (zugewiesen, fehlt, Stand)', [pm.assigned, pm.need, pm.balance], [65000, 5000, -7000]);
+  const old = { categories: [{ id: 'x', name: 'Ferien', group: 'reserve' }], reserves: [{ name: 'Ferien', target: 360000, due: '2027-07', start: 50000, catId: 'x' }] };
+  const memOld = { getItem: () => JSON.stringify(old) };
+  const og = loadData('personal', memOld).categories[0].goal;
+  eq('Töpfe: frühere Rücklage wird übernommen', [og.type, og.amount, og.due, og.start, Boolean(og.since)], ['total', 360000, '2027-07', 50000, true]);
+  steuern.goal.since = '2027-02';
+  eq('Töpfe: Zuweisungen vor «since» zählen nicht (stecken im Startbetrag)', potStatus(d, steuern, 2027, 1).assigned, 250000);
   const mem = { v: {}, getItem(k) { return this.v[k] ?? null; }, setItem(k, val) { this.v[k] = val; } };
   saveData('household', d, mem);
   eq('Finanzen: speichern und laden', loadData('household', mem).entries.length, 3);

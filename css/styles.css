@@ -1670,3 +1670,22 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 @media (min-width: 720px) {
   .fin-entry-row { grid-template-columns: 1fr 1.1fr 0.9fr 1.3fr auto auto; }
 }
+
+/* Finanzen → Töpfe */
+.fin-goal-dot { display: inline-flex; vertical-align: middle; margin-left: 2px; color: var(--accent-text); }
+.fin-goal-dot .icon-xs { fill: currentColor; }
+.fin-pot { display: grid; gap: 12px; }
+.fin-pot-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.fin-pot-h h3 { margin: 0; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; }
+.fin-pot-h p { margin: 2px 0 0; }
+.fin-pot-bar { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.fin-pot-bar .fin-track { height: 14px; border-radius: 7px; }
+.fin-track i.warn-soft { background: color-mix(in srgb, var(--accent) 70%, var(--tile-1-bg)); }
+.fin-pot-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.fin-pot-nums span { padding: 8px 12px; border-radius: 14px; background: var(--chip); min-width: 0; }
+.fin-pot-nums small { display: block; font-size: var(--fs-2xs); font-weight: 650; color: var(--muted); }
+.fin-pot-nums b { font-size: var(--fs-lg); font-weight: 800; font-variant-numeric: tabular-nums; }
+.fin-assign { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.fin-assign label { font-weight: 750; margin-right: 4px; }
+.fin-assign .input { width: 120px; min-height: 40px; text-align: right; font-weight: 700; }
+@media (min-width: 720px) { .fin-pot-nums { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

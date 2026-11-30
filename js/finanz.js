@@ -2,14 +2,17 @@
 // Vorerst nur auf diesem Gerät (localStorage), nie in Supabase. Beträge in Rappen (ganze Zahlen).
 //
 // Daten je Bereich (scope 'personal' | 'household'):
-//   categories [{ id, name, group }]            group: income | fixed | variable | reserve | saving
+//   categories [{ id, name, group, goal? }]     group: income | fixed | variable | reserve | saving
+//              goal (Topf): { type: 'total', amount, due: 'JJJJ-MM', start, since: 'JJJJ-MM' } Gesamtziel bis Datum;
+//                           start = schon da bei «since», gezählt werden Zuweisungen ab «since» (sonst doppelt)
+//                           { type: 'monthly', amount }                       fixer Betrag pro Monat
+//              Zuweisung an den Topf = Plan des Monats (Jahrestabelle); Buchungen der Kategorie = aus dem Topf ausgegeben
 //   plans      { '2027': { <catId>: [12 Beträge] } }   Plan je Monat (Jan … Dez)
 //   entries    [{ id, date: 'JJJJ-MM-TT', amount, catId, note, kind?, total?, split?, splitWith?, paid? }]
 //              von Hand erfasst; Einnahmen-Kategorien = Eingang. amount = was im Budget zählt (bei geteilten
 //              Rechnungen/Ausgaben nur der eigene Anteil), total = ganzer Betrag, split: 'half' | 'third' | 'custom'
 //              (fehlt = nur ich), splitWith: mit wem (Text). kind 'bill' = Rechnung: date = fällig, paid = bezahlt
-//   reserves   [{ id, name, target, due: 'JJJJ-MM', start, catId }]   Rücklage: Ziel, fällig, Startbetrag;
-//              Einzahlungen = Buchungen in der Kategorie catId (Gruppe «Rücklagen»)
+//   reserves   früher Rücklagen [{ name, target, due, start, catId }] – beim Laden zu Töpfen (goal) übernommen
 
 export const GROUPS = [
   ['income', 'Einnahmen'],
@@ -51,9 +54,21 @@ export function emptyData(scope) {
 export function loadData(scope, storage = globalThis.localStorage) {
   try {
     const raw = JSON.parse(storage.getItem(KEY(scope)));
-    if (raw && Array.isArray(raw.categories)) return { plans: {}, entries: [], reserves: [], ...raw };
+    if (raw && Array.isArray(raw.categories)) return migrateReserves({ plans: {}, entries: [], reserves: [], ...raw });
   } catch { /* privates Fenster oder kaputt: neu anfangen */ }
   return emptyData(scope);
+}
+
+export const thisMonth = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+// Frühere Rücklagen werden zu Töpfen: Ziel bis Datum an der zugehörigen Kategorie (erste Rücklage je Kategorie gewinnt)
+export function migrateReserves(data) {
+  for (const r of data.reserves || []) {
+    const cat = data.categories.find((c) => c.id === r.catId);
+    if (cat && !cat.goal && r.target) cat.goal = { type: 'total', amount: r.target, due: r.due || '', start: r.start || 0, since: thisMonth() };
+  }
+  data.reserves = [];
+  return data;
 }
 
 export function saveData(scope, data, storage = globalThis.localStorage) {
@@ -160,15 +175,44 @@ export const monthEntries = (data, year, month) => data.entries
   .filter((e) => e.date?.startsWith(ym(year, month)))
   .sort((a, b) => b.date.localeCompare(a.date) || (b.id > a.id ? 1 : -1));
 
-// Rücklage: angespart (Start + alle Buchungen der Kategorie), Monate bis fällig (inkl. laufender), nötig pro Monat
-export function reserveStatus(data, r, today = new Date()) {
-  const saved = (r.start || 0) + data.entries.filter((e) => e.catId === r.catId).reduce((s, e) => s + e.amount, 0);
-  const [y, m] = String(r.due || '').split('-').map(Number);
-  const monthsLeft = y && m ? Math.max(1, (y - today.getFullYear()) * 12 + (m - 1 - today.getMonth()) + 1) : 1;
-  const missing = Math.max(0, (r.target || 0) - saved);
+// Topf einer Kategorie für einen Monat (year, month = der gerade angeschaute Monat)
+//  monatlich: zugewiesen = Plan dieses Monats, Ziel = fixer Betrag, fehlt = Ziel − zugewiesen, Stand = zugewiesen − ausgegeben
+//  gesamt:    zugewiesen = Startbetrag + alle Zuweisungen bis und mit diesem Monat, geplant = … bis zur Fälligkeit,
+//             required = nötig pro Monat ab diesem Monat, need = davon noch nicht zugewiesen, Stand = zugewiesen − ausgegeben
+export function potStatus(data, cat, year, month) {
+  const g = cat.goal;
+  if (!g) return null;
+  const cur = year * 12 + month;
+  if (g.type === 'monthly') {
+    const assigned = planOf(data, year, cat.id)[month];
+    const spent = data.entries.filter((e) => e.catId === cat.id && e.date?.startsWith(`${year}-${String(month + 1).padStart(2, '0')}`)).reduce((s, e) => s + e.amount, 0);
+    return { type: 'monthly', target: g.amount, assigned, thisMonth: assigned, required: g.amount, need: Math.max(0, g.amount - assigned), spent, balance: assigned - spent, pct: g.amount ? Math.min(100, Math.round((assigned / g.amount) * 100)) : 0 };
+  }
+  const [dy, dm] = String(g.due || '').split('-').map(Number);
+  const due = dy && dm ? dy * 12 + dm - 1 : null;
+  const [sy, sm] = String(g.since || '').split('-').map(Number);
+  const since = sy && sm ? sy * 12 + sm - 1 : -Infinity;
+  let before = 0; let upToNow = 0; let toDue = 0;
+  for (const [y, rows] of Object.entries(data.plans)) {
+    (rows[cat.id] || []).forEach((v, m) => {
+      const k = Number(y) * 12 + m;
+      if (k < since) return;
+      if (k < cur) before += v;
+      if (k <= cur) upToNow += v;
+      if (due === null || k <= due) toDue += v;
+    });
+  }
+  const start = g.start || 0;
+  const endOfMonth = `${year}-${String(month + 1).padStart(2, '0')}-31`;
+  const spent = data.entries.filter((e) => e.catId === cat.id && e.date <= endOfMonth).reduce((s, e) => s + e.amount, 0);
+  const monthsLeft = due === null ? 1 : Math.max(1, due - cur + 1);
+  const missingNow = Math.max(0, g.amount - start - before);
+  const thisMonth = planOf(data, year, cat.id)[month];
+  // required: was der Topf diesen Monat insgesamt braucht, need: was davon noch nicht zugewiesen ist
+  const required = due !== null && cur > due ? 0 : Math.ceil(missingNow / monthsLeft / 100) * 100;
   return {
-    saved, monthsLeft, missing,
-    perMonth: Math.ceil(missing / monthsLeft / 100) * 100,
-    pct: r.target ? Math.min(100, Math.round((saved / r.target) * 100)) : 0,
+    type: 'total', target: g.amount, due: g.due || '', assigned: start + upToNow, planned: start + toDue,
+    thisMonth, monthsLeft, spent, balance: start + upToNow - spent, required, need: Math.max(0, required - thisMonth),
+    pct: g.amount ? Math.min(100, Math.round(((start + upToNow) / g.amount) * 100)) : 0,
   };
 }

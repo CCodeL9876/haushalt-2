@@ -1,6 +1,6 @@
 // Geld → Finanzen: Finanzplaner mit Jahresplan (Tabelle, Kategorien × Monate, Plan oder Ist), Monat (Ausgaben und
 // Rechnungen erfassen – auf Wunsch geteilt, im Budget zählt dann nur der eigene Anteil –, Plan gegen Ist, Buchungen),
-// alle Rechnungen & Ausgaben (Suche, Filter, offen/bezahlt) und Rücklagen. Umschaltbar «Persönlich» | «Haushalt»; beides nur auf diesem Gerät (js/finanz.js).
+// alle Rechnungen & Ausgaben (Suche, Filter, offen/bezahlt) und Töpfe (Kategorien mit Ziel, Zuweisung je Monat = Plan). Umschaltbar «Persönlich» | «Haushalt»; beides nur auf diesem Gerät (js/finanz.js).
 // Am Desktop mit Seitennavigation links und breiter Tabelle, am iPhone untereinander.
 
 import { refresh, state } from '../store.js';
@@ -8,12 +8,12 @@ import { closeSheet, esc, icon, money, openSheet, toast } from '../ui.js';
 import { todayKey } from '../dates.js';
 import {
   GROUPS, fid, fillYear, francs, groupName, isOpenBill, istOf, loadData, monthEntries, monthSummary, othersShare, parseAmount,
-  planOf, reserveStatus, saveData, setPlan, shareOf, yearSums,
+  planOf, potStatus, saveData, setPlan, shareOf, yearSums,
 } from '../finanz.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const MONTHS_LONG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const PAGES = [['jahr', 'Jahr', 'calendar'], ['monat', 'Monat', 'chart'], ['buchungen', 'Rechnungen & Ausgaben', 'receipt'], ['ruecklagen', 'Rücklagen', 'star']];
+const PAGES = [['jahr', 'Jahr', 'calendar'], ['monat', 'Monat', 'chart'], ['buchungen', 'Rechnungen & Ausgaben', 'receipt'], ['toepfe', 'Töpfe', 'star']];
 const SPLITS = [['none', 'Nur ich'], ['half', 'Hälfte (50 %)'], ['third', 'Ein Drittel'], ['custom', 'Eigener Anteil …']];
 const SCOPES = [['personal', 'Persönlich', 'lock'], ['household', 'Haushalt', 'users']];
 
@@ -21,6 +21,7 @@ const UI_KEY = 'haushalt.finanzen.ui';
 const now = new Date();
 let ui = { page: 'monat', scope: 'personal', year: now.getFullYear(), month: now.getMonth(), yearMode: 'plan', f: { q: '', cat: '', kind: 'all', status: 'all' } };
 try { ui = { ...ui, ...JSON.parse(localStorage.getItem(UI_KEY)), year: now.getFullYear(), month: now.getMonth() }; } catch { /* Standard */ }
+if (ui.page === 'ruecklagen') ui.page = 'toepfe';
 const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify({ page: ui.page, scope: ui.scope })); } catch { /* privates Fenster */ } };
 
 const cache = {};
@@ -65,7 +66,7 @@ function yearTable(d, s) {
       <button type="button" class="link-btn" data-action="finAddCat" data-group="${g}">${icon('plus', 'icon-xs')} Kategorie</button></th></tr>`;
     for (const c of cats) {
       const row = ist ? ist[c.id] || Array(12).fill(0) : planOf(d, ui.year, c.id);
-      body += `<tr class="fin-r"><th scope="row"><button type="button" class="fin-cat" data-action="finEditCat" data-id="${c.id}">${esc(c.name)}</button></th>
+      body += `<tr class="fin-r"><th scope="row"><button type="button" class="fin-cat" data-action="finEditCat" data-id="${c.id}">${esc(c.name)}</button>${c.goal ? `<span class="fin-goal-dot" title="Topf mit Ziel ${esc(goalText(c.goal))}">${icon('star', 'icon-xs')}</span>` : ''}</th>
         ${row.map((v, m) => (ist ? `<td class="${m === cur ? 'now' : ''}"><span class="fin-ro">${v ? francs(v) : '–'}</span></td>` : `<td class="${m === cur ? 'now' : ''}"><input class="fin-cell" id="fc-${c.id}-${m}" inputmode="decimal" autocomplete="off" data-change="finCell" data-cat="${c.id}" data-m="${m}" value="${v ? francs(v) : ''}" placeholder="–" aria-label="${esc(c.name)} ${MONTHS_LONG[m]}"></td>`)).join('')}
         <td class="fin-sum">${francs(row.reduce((a, b) => a + b, 0))}
           ${ist ? '' : `<button type="button" class="fin-fill" data-action="finFill" data-cat="${c.id}" title="Ersten Betrag auf alle Monate übertragen" aria-label="${esc(c.name)}: auf alle Monate übertragen">${icon('right', 'icon-xs')}</button>`}</td></tr>`;
@@ -166,10 +167,14 @@ function entriesHtml(list) {
   return `<ul class="fin-tx">${list.map(entryRow).join('')}</ul>`;
 }
 
-function reservesMini(d) {
-  if (!d.reserves.length) return `<div class="card fin-card"><div class="fin-card-h"><h3>Rücklagen</h3></div><p class="muted small" style="margin:0">Für jährliche Kosten wie Steuern oder Ferien monatlich ansparen.</p><button type="button" class="btn btn-sm" style="margin-top:10px" data-action="finPage" data-id="ruecklagen">Rücklage anlegen</button></div>`;
-  return `<div class="card fin-card"><div class="fin-card-h"><h3>Rücklagen</h3><button type="button" class="link-btn" data-action="finPage" data-id="ruecklagen">Alle</button></div>
-    ${d.reserves.map((r) => { const st = reserveStatus(d, r); return `<div class="fin-goal">${ring(st.pct)}<span><b>${esc(r.name)}</b><small>${francs(st.saved)} von ${francs(r.target)}${r.due ? ` · bis ${esc(dueLabel(r.due))}` : ''}</small></span><span class="fin-pill">${francs(st.perMonth)}/Mt</span></div>`; }).join('')}</div>`;
+const pots = (d) => d.categories.filter((c) => c.goal);
+const goalText = (g) => (g.type === 'monthly' ? `${francs(g.amount)} pro Monat` : `${francs(g.amount)}${g.due ? ` bis ${dueLabel(g.due)}` : ''}`);
+
+function potsMini(d) {
+  const list = pots(d);
+  if (!list.length) return `<div class="card fin-card"><div class="fin-card-h"><h3>Töpfe</h3></div><p class="muted small" style="margin:0">Kategorien mit Ziel, z. B. Ferien 3'600 bis Juli oder Lebensmittel 650 pro Monat.</p><button type="button" class="btn btn-sm" style="margin-top:10px" data-action="finPage" data-id="toepfe">Topf anlegen</button></div>`;
+  return `<div class="card fin-card"><div class="fin-card-h"><h3>Töpfe · ${MONTHS[ui.month]}</h3><button type="button" class="link-btn" data-action="finPage" data-id="toepfe">Zuweisen</button></div>
+    ${list.map((c) => { const st = potStatus(d, c, ui.year, ui.month); return `<div class="fin-goal">${ring(st.pct)}<span><b>${esc(c.name)}</b><small>${francs(st.assigned)} von ${esc(goalText(c.goal))}</small></span>${st.need ? `<span class="fin-pill">fehlt ${francs(st.need)}</span>` : '<span class="fin-tag ok">im Plan</span>'}</div>`; }).join('')}</div>`;
 }
 
 const dueLabel = (due) => { const [y, m] = due.split('-').map(Number); return `${MONTHS_LONG[m - 1]} ${y}`; };
@@ -182,7 +187,7 @@ function monthPage() {
   return `${head(`${MONTHS_LONG[ui.month]} ${ui.year}`, `<button type="button" class="icon-btn" data-action="finMonth" data-d="-1" aria-label="Vormonat">${icon('left')}</button><b>Monat</b><button type="button" class="icon-btn" data-action="finMonth" data-d="1" aria-label="Nächster Monat">${icon('right')}</button>`)}
     <div class="fin-kpis">
       ${kpi(incomeLabel, francs(s.incomeIst || s.incomePlan), s.incomeIst && s.incomePlan ? `geplant ${francs(s.incomePlan)}` : '')}
-      ${kpi('Geplant (inkl. Rücklagen)', francs(s.outPlan))}
+      ${kpi('Geplant (inkl. Töpfe)', francs(s.outPlan))}
       ${kpi('Ausgegeben', francs(s.outIst), s.spend.some((r) => r.ist > r.plan) ? `<span class="neg">${esc(s.spend.filter((r) => r.ist > r.plan).map((r) => r.cat.name).slice(0, 2).join(', '))} über Plan</span>` : '', 'lilac')}
       ${kpi('Bleibt diesen Monat', francs(s.left), 'nach allem Geplanten', `dark${s.left < 0 ? ' is-neg' : ''}`)}
     </div>
@@ -190,7 +195,7 @@ function monthPage() {
     <div class="fin-cols">
       <div class="card fin-card"><div class="fin-card-h"><h3>Plan und Ist je Kategorie</h3><small class="muted">Balken = ausgegeben</small></div>${budgetRows(s)}
         <div class="fin-card-h" style="margin-top:18px"><h3>Buchungen</h3></div>${entriesHtml(monthEntries(d, ui.year, ui.month))}</div>
-      <div class="fin-side">${reservesMini(d)}</div>
+      <div class="fin-side">${potsMini(d)}</div>
     </div>`;
 }
 
@@ -230,20 +235,49 @@ function bookingsPage() {
     }).join('') : '<div class="empty"><strong>Nichts gefunden</strong>Filter anpassen oder im Monat etwas erfassen.</div>'}`;
 }
 
-// ---------- Rücklagen ----------
-function reservesPage() {
+// ---------- Töpfe ----------
+function prevPlan(d, catId) {
+  return ui.month ? planOf(d, ui.year, catId)[ui.month - 1] : planOf(d, ui.year - 1, catId)[11];
+}
+
+function potCard(d, c) {
+  const st = potStatus(d, c, ui.year, ui.month);
+  const prev = prevPlan(d, c.id);
+  const suggest = st.required;
+  return `<div class="card fin-card fin-pot">
+    <div class="fin-pot-h"><div><h3>${esc(c.name)}</h3><p class="muted small">Ziel ${esc(goalText(c.goal))}${st.type === 'total' && c.goal.start ? ` · ${francs(c.goal.start)} schon da${c.goal.since ? ` (${esc(dueLabel(c.goal.since))})` : ''}` : ''}</p></div>
+      <button type="button" class="btn btn-sm" data-action="finEditPot" data-id="${c.id}">Bearbeiten</button></div>
+    <div class="fin-pot-bar"><span class="fin-track"><i class="${st.pct >= 100 ? '' : 'warn-soft'}" style="width:${st.pct}%"></i></span><b>${st.pct}%</b></div>
+    <div class="fin-pot-nums">
+      <span><small>${st.type === 'monthly' ? `Zugewiesen ${MONTHS[ui.month]}` : 'Zugewiesen bis jetzt'}</small><b>${francs(st.assigned)}</b></span>
+      <span><small>${st.type === 'monthly' ? 'Ausgegeben' : 'Ausgegeben bisher'}</small><b>${francs(st.spent)}</b></span>
+      <span><small>Stand im Topf</small><b class="${st.balance < 0 ? 'neg' : ''}">${francs(st.balance)}</b></span>
+      <span><small>${st.type === 'monthly' ? 'Fehlt diesen Monat' : st.monthsLeft > 1 ? `Nötig pro Monat · noch ${st.monthsLeft} Mt.` : 'Nötig diesen Monat'}</small><b>${st.type === 'monthly' ? (st.need ? francs(st.need) : '–') : st.required ? francs(st.required) : '–'}</b>${st.type === 'total' && st.need ? `<small>davon fehlen noch ${francs(st.need)}</small>` : ''}</span>
+    </div>
+    <form class="fin-assign" data-form="finTable" novalidate><button type="submit" hidden></button>
+      <label for="pa-${c.id}">Zuweisung ${MONTHS_LONG[ui.month]}</label>
+      <input class="input" id="pa-${c.id}" inputmode="decimal" autocomplete="off" data-change="finAssign" data-cat="${c.id}" value="${st.thisMonth ? francs(st.thisMonth) : ''}" placeholder="0">
+      ${suggest && suggest !== st.thisMonth ? `<button type="button" class="btn btn-sm btn-primary" data-action="finAssignSet" data-cat="${c.id}" data-v="${suggest}">${st.type === 'monthly' ? 'Ziel' : 'Nötig'}: ${francs(suggest)}</button>` : ''}
+      ${prev && prev !== st.thisMonth ? `<button type="button" class="btn btn-sm" data-action="finAssignSet" data-cat="${c.id}" data-v="${prev}">Wie Vormonat: ${francs(prev)}</button>` : ''}
+    </form>
+  </div>`;
+}
+
+function potsPage() {
   const d = data();
-  const list = d.reserves.map((r) => {
-    const st = reserveStatus(d, r);
-    return `<div class="card fin-card fin-reserve">${ring(st.pct)}
-      <div><h3>${esc(r.name)}</h3><p class="muted small">${francs(st.saved)} von ${francs(r.target)} angespart${r.due ? ` · fällig ${esc(dueLabel(r.due))}` : ''} · Kategorie «${esc(catName(r.catId))}»</p></div>
-      <div class="fin-reserve-m"><b>${francs(st.perMonth)}</b><small>pro Monat nötig${st.monthsLeft > 1 ? ` · noch ${st.monthsLeft} Monate` : ''}</small></div>
-      <button type="button" class="btn btn-sm" data-action="finEditReserve" data-id="${r.id}">Bearbeiten</button></div>`;
-  }).join('');
-  return `${head('Rücklagen', '')}
-    <p class="muted small fin-hint">Jährliche Kosten (Steuern, Ferien, GA) monatlich ansparen. Einzahlungen im Monat als Ausgabe in der passenden Kategorie unter «Rücklagen» erfassen – sie zählen hier dazu.</p>
-    ${list || '<div class="empty"><strong>Noch keine Rücklagen</strong>Zum Beispiel «Steuern 2027» mit Zielbetrag und Fälligkeit.</div>'}
-    <button type="button" class="btn btn-primary" data-action="finEditReserve">${icon('plus', 'icon-sm')} Rücklage anlegen</button>`;
+  const list = pots(d);
+  const sts = list.map((c) => potStatus(d, c, ui.year, ui.month));
+  const sum = (k) => sts.reduce((s, x) => s + x[k], 0);
+  const done = sts.filter((x) => !x.need).length;
+  return `${head('Töpfe', `<button type="button" class="icon-btn" data-action="finMonth" data-d="-1" aria-label="Vormonat">${icon('left')}</button><b>${MONTHS[ui.month]} ${ui.year}</b><button type="button" class="icon-btn" data-action="finMonth" data-d="1" aria-label="Nächster Monat">${icon('right')}</button>`)}
+    <p class="muted small fin-hint">Ein Topf ist eine Kategorie mit Ziel: ein Gesamtbetrag bis zu einem Datum (z. B. Ferien) oder ein fixer Betrag pro Monat (z. B. Lebensmittel). Was du hier zuweist, ist der Plan dieses Monats – dieselbe Zahl wie in der Jahrestabelle. Buchungen in der Kategorie gelten als aus dem Topf ausgegeben.</p>
+    ${list.length ? `<div class="fin-kpis">
+      ${kpi(`Zugewiesen ${MONTHS_LONG[ui.month]}`, francs(sum('thisMonth')))}
+      ${kpi('Fehlt noch', francs(sum('need')), `damit alle Töpfe im ${MONTHS_LONG[ui.month]} im Plan sind`, sum('need') ? 'lilac' : '')}
+      ${kpi('Töpfe im Plan', `${done} / ${list.length}`)}
+      ${kpi('Stand aller Töpfe', francs(sum('balance')), 'zugewiesen minus ausgegeben', 'dark')}
+    </div>${list.map((c) => potCard(d, c)).join('')}` : '<div class="empty"><strong>Noch keine Töpfe</strong>Eine Kategorie bekommt ein Ziel – dann siehst du hier, was noch fehlt.</div>'}
+    <button type="button" class="btn btn-primary" data-action="finEditPot">${icon('plus', 'icon-sm')} Topf anlegen</button>`;
 }
 
 // ---------- Fenster ----------
@@ -278,39 +312,49 @@ function openCategory(cat, group) {
   });
 }
 
-function openReserve(r) {
+function openPot(cat) {
   const d = data();
-  const cats = d.categories.filter((c) => c.group === 'reserve');
-  if (!cats.length) { toast('Zuerst im Jahresplan eine Kategorie unter «Rücklagen» anlegen'); return; }
+  const free = d.categories.filter((c) => c.group !== 'income' && (!c.goal || c === cat));
+  if (!free.length) { toast('Alle Kategorien haben schon ein Ziel – im Jahresplan eine neue anlegen'); return; }
+  const g = cat?.goal || { type: 'total', amount: 0, due: '', start: 0 };
+  const order = ['reserve', 'saving', 'variable', 'fixed'];
+  const options = order.map((grp) => {
+    const cs = free.filter((c) => c.group === grp);
+    return cs.length ? `<optgroup label="${groupName(grp)}">${cs.map((c) => `<option value="${c.id}"${c === cat ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>` : '';
+  }).join('');
   openSheet({
-    title: r ? 'Rücklage bearbeiten' : 'Neue Rücklage',
+    title: cat ? `Topf «${cat.name}»` : 'Neuer Topf',
     body: `
-      <label class="field"><span>Name</span><input class="input" name="name" value="${esc(r?.name || '')}" placeholder="z. B. Steuern 2027" maxlength="40" required autocomplete="off"></label>
+      <label class="field"><span>Kategorie</span><select class="select" name="cat"${cat ? ' disabled' : ''}>${options}</select></label>
+      <div class="field"><span>Ziel</span><div class="seg seg-wide" role="group">
+        <label class="seg-btn"><input type="radio" name="type" value="total"${g.type === 'total' ? ' checked' : ''}> Gesamtbetrag bis Datum</label>
+        <label class="seg-btn"><input type="radio" name="type" value="monthly"${g.type === 'monthly' ? ' checked' : ''}> Fix pro Monat</label>
+      </div></div>
+      <label class="field"><span>Zielbetrag</span><input class="input" name="amount" inputmode="decimal" value="${g.amount ? francs(g.amount) : ''}" placeholder="z. B. 3'600 oder 650" required autocomplete="off"></label>
       <div class="row">
-        <label class="field"><span>Zielbetrag</span><input class="input" name="target" inputmode="decimal" value="${r ? francs(r.target) : ''}" placeholder="6'000" required autocomplete="off"></label>
-        <label class="field"><span>Fällig</span><input class="input" name="due" type="month" value="${esc(r?.due || '')}"></label>
-      </div>
-      <div class="row">
-        <label class="field"><span>Schon angespart</span><input class="input" name="start" inputmode="decimal" value="${r?.start ? francs(r.start) : ''}" placeholder="0" autocomplete="off"></label>
-        <label class="field"><span>Kategorie (Einzahlungen)</span><select class="select" name="cat">${cats.map((c) => `<option value="${c.id}"${c.id === r?.catId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <label class="field"><span>Fällig <small class="muted">(nur Gesamtbetrag)</small></span><input class="input" name="due" type="month" value="${esc(g.due || '')}"></label>
+        <label class="field"><span>Schon angespart <small class="muted">(bis jetzt, ohne Zuweisungen ab diesem Monat)</small></span><input class="input" name="start" inputmode="decimal" value="${g.start ? francs(g.start) : ''}" placeholder="0" autocomplete="off"></label>
       </div>`,
     submitLabel: 'Speichern',
-    footer: r ? '<button type="button" class="btn btn-danger btn-block" data-sheet-action="del">Rücklage löschen</button>' : '',
+    footer: cat ? '<button type="button" class="btn btn-danger btn-block" data-sheet-action="del">Ziel entfernen</button>' : '',
     onSubmit(f) {
-      const name = String(f.get('name') || '').trim();
-      const target = parseAmount(f.get('target'));
-      const start = parseAmount(f.get('start')) ?? 0;
-      if (!name || !target) { toast('Name und Zielbetrag angeben'); return false; }
-      const next = { name, target, start, due: String(f.get('due') || ''), catId: String(f.get('cat')) };
-      if (r) Object.assign(r, next);
-      else d.reserves.push({ id: fid(), ...next });
+      const target = cat || d.categories.find((c) => c.id === f.get('cat'));
+      const amount = parseAmount(f.get('amount'));
+      if (!target || !amount) { toast('Zielbetrag angeben'); return false; }
+      const type = f.get('type') === 'monthly' ? 'monthly' : 'total';
+      const start = parseAmount(f.get('start')) || 0;
+      // Ab wann Zuweisungen zählen: beim Anlegen oder neuem Startbetrag ab dem angeschauten Monat (davor steckt im Startbetrag)
+      const since = cat?.goal?.type === 'total' && cat.goal.start === start && cat.goal.since ? cat.goal.since : `${ui.year}-${String(ui.month + 1).padStart(2, '0')}`;
+      target.goal = type === 'monthly' ? { type, amount } : { type, amount, due: String(f.get('due') || ''), start, since };
       commit();
+      toast(`Topf «${target.name}» gespeichert`);
     },
     actions: {
       del() {
-        d.reserves = d.reserves.filter((x) => x.id !== r.id);
+        delete cat.goal;
         closeSheet();
         commit();
+        toast(`Ziel von «${cat.name}» entfernt – die Kategorie bleibt`);
       },
     },
   });
@@ -325,7 +369,7 @@ export default {
 
   render() {
     const page = PAGES.some(([id]) => id === ui.page) ? ui.page : 'monat';
-    const content = page === 'jahr' ? yearPage() : page === 'ruecklagen' ? reservesPage() : page === 'buchungen' ? bookingsPage() : monthPage();
+    const content = page === 'jahr' ? yearPage() : page === 'toepfe' ? potsPage() : page === 'buchungen' ? bookingsPage() : monthPage();
     return `<div class="fin">
       <nav class="fin-nav" aria-label="Finanzen">${PAGES.map(([id, label, ic]) => `
         <button type="button" class="fin-nav-btn" data-action="finPage" data-id="${id}" aria-current="${id === page ? 'page' : 'false'}">${icon(ic, 'icon-sm')}<span>${label}</span></button>`).join('')}
@@ -362,7 +406,11 @@ export default {
       fillYear(d, ui.year, el.dataset.cat);
       commit();
     },
-    finEditReserve(el) { openReserve(el.dataset.id ? data().reserves.find((r) => r.id === el.dataset.id) : null); },
+    finEditPot(el) { openPot(el.dataset.id ? data().categories.find((c) => c.id === el.dataset.id) : null); },
+    finAssignSet(el) {
+      setPlan(data(), ui.year, el.dataset.cat, ui.month, Number(el.dataset.v));
+      commit();
+    },
     finDelEntry(el) {
       const d = data();
       const e = d.entries.find((x) => x.id === el.dataset.id);
@@ -394,6 +442,12 @@ export default {
   },
 
   change: {
+    finAssign(el) {
+      const cents = parseAmount(el.value);
+      if (cents === null) { toast('Bitte eine Zahl eingeben, z. B. 300'); return; }
+      setPlan(data(), ui.year, el.dataset.cat, ui.month, cents);
+      commit();
+    },
     finCell(el) {
       const cents = parseAmount(el.value);
       if (cents === null) { toast('Bitte eine Zahl eingeben, z. B. 1450 oder 86.40'); el.value = ''; return; }
