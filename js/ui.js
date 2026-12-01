@@ -116,7 +116,9 @@ export function initials(name) {
 }
 // Profilbilder (assets/avatars/<id>.jpg), im Profil-Fenster wählbar (member.pic); ohne Bild die Initialen
 export const AVATARS = ['a1', 'a2'];
-export const avatarSrc = (member) => (AVATARS.includes(member?.pic) ? `assets/avatars/${member.pic}.jpg` : '');
+// ?v=… erhöhen, wenn ein Bild ersetzt wird (sonst zeigt das Handy noch das alte aus dem Zwischenspeicher)
+export const avatarFile = (id) => `assets/avatars/${id}.jpg?v=2`;
+export const avatarSrc = (member) => (AVATARS.includes(member?.pic) ? avatarFile(member.pic) : '');
 export const avatar = (member) => (avatarSrc(member)
   ? `<span class="avatar avatar-pic" aria-hidden="true"><img src="${avatarSrc(member)}" alt=""></span>`
   : `<span class="avatar" style="background:${safeColor(member?.color)}" aria-hidden="true">${esc(initials(member?.name))}</span>`);

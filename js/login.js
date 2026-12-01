@@ -8,7 +8,7 @@
 import { AccessError, Remote, sharingConfigured, validCodeChars } from './remote.js';
 import { cachedName, hasCache, MEMBER_COLORS, session, startLocal, startShared, state, uid, update } from './store.js';
 import { keyFromText, loadSession, logout, myMemberId, saveSession, setMyMemberId, takeKeyFromUrl } from './session.js';
-import { AVATARS, avatar, avatarSrc, closeSheet, esc, icon, initials, openSheet, safeColor, toast } from './ui.js';
+import { AVATARS, avatar, avatarFile, avatarSrc, closeSheet, esc, icon, initials, openSheet, safeColor, toast } from './ui.js';
 import { disablePush, refreshPush } from './push.js';
 
 const gate = document.getElementById('gate');
@@ -196,7 +196,7 @@ function chooseMe(id) {
 // Auswahl im Profil-Fenster: Initialen oder eines der Bilder
 const picOptions = (me) => [
   `<button type="button" class="pic-opt" data-sheet-action="pic" data-pic="" aria-pressed="${!avatarSrc(me)}" aria-label="Initialen"><span class="avatar" style="background:${safeColor(me.color)}">${esc(initials(me.name))}</span></button>`,
-  ...AVATARS.map((id, n) => `<button type="button" class="pic-opt" data-sheet-action="pic" data-pic="${id}" aria-pressed="${me.pic === id}" aria-label="Bild ${n + 1}"><img src="assets/avatars/${id}.jpg" alt=""></button>`),
+  ...AVATARS.map((id, n) => `<button type="button" class="pic-opt" data-sheet-action="pic" data-pic="${id}" aria-pressed="${me.pic === id}" aria-label="Bild ${n + 1}"><img src="${avatarFile(id)}" alt=""></button>`),
 ].join('');
 
 // ---------- Initialen oben rechts ----------
