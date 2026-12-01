@@ -531,7 +531,7 @@ function heroGroups(heroes) {
   return `<div class="hero-swipe" data-n="${n}" data-keep-scroll="hero" aria-label="Jetzt wichtig">${items.join('')}</div>`;
 }
 
-const heroHtml = (c, i = 0, n = 1, stack = null) => `<div class="tile wide tile-hero hero-b"${n > 1 ? ` aria-label="${i + 1} von ${n}"` : ''}>
+const heroHtml = (c, i = 0, n = 1, stack = null) => `<div class="tile wide tile-hero hero-b ${c.tone || ''}"${n > 1 ? ` aria-label="${i + 1} von ${n}"` : ''}>
   <span class="hb-eyebrow">${esc(c.hero.eyebrow)}${stack
     ? `<button type="button" class="hb-count hb-next" data-action="stackNext" data-kind="${esc(stack.kind)}" aria-label="Nächste Karte (${stack.pos + 1} von ${stack.total})">${stack.pos + 1}/${stack.total} · weiter ${icon('right', 'icon-xs')}</button>`
     : n > 1 ? `<span class="hb-count">${i + 1} von ${n}</span>` : ''}</span>

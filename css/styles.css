@@ -1790,3 +1790,8 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .day-pin-todo { display: grid; place-items: center; width: 18px; height: 18px; color: var(--muted); }
 .day-pin-todo .icon-xs { width: 14px; height: 14px; }
 .tile-tomorrow .day-time { font-size: var(--fs-2xs); }
+
+/* «Jetzt wichtig»: Abfuhr in der Farbe der Abfuhrart (Kehricht blau, Papier/Karton braun, Grüngut grün) –
+   kräftige Fläche mit heller Schrift, «Draussen» als heller Knopf */
+.tile.hero-b:is(.waste-tone-blue, .waste-tone-brown, .waste-tone-green) { --on-hero: #FFFFFF; background: var(--w-strong); color: #FFFFFF; }
+.tile.hero-b:is(.waste-tone-blue, .waste-tone-brown, .waste-tone-green) .tile-btn:not(.tile-btn-soft) { background: #FFFFFF; color: var(--w-strong); }
