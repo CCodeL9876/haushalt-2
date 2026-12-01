@@ -301,19 +301,23 @@ function wasteTile() {
   const soon = n <= 1 && !out;
   const title = out ? `${n === 0 ? 'Heute' : 'Morgen'}: ${names(first)} ist draussen ✓` : n === 0 ? `Heute: ${names(first)}` : n === 1 ? `Morgen: ${names(first)} rausstellen` : `Nächste Abfuhr: ${names(first)}`;
   const sub = out ? `Abfuhr ${fmtShort(first[0].next)}` : n === 0 ? `Abfuhr heute · ${fmtShort(first[0].next)}` : n === 1 ? `${fmtShort(first[0].next)} · am besten heute Abend` : `${fmtShort(first[0].next)} · in ${n} Tagen`;
-  const chip = (k) => {
+  // Rechts daneben die zwei folgenden Abfuhren als kleine Karten in ihrer Farbe
+  const side = rest.slice(0, 2);
+  const mini = (k) => {
     const d = days(k.next);
-    const when = d === 1 ? 'morgen' : d < 7 ? fmtShort(k.next).split(',')[0] : fmtShort(k.next).split(', ')[1];
-    return `<span class="waste-chip">${dot(k, 'is-small')}${esc(k.short)} <b>${esc(when)}</b></span>`;
+    const when = d === 1 ? 'Morgen' : fmtShort(k.next);
+    return `<button type="button" class="tile waste-mini ${wasteTone(k.short)}" data-action="waste" aria-label="${esc(k.short)} ${esc(when)} – Abfuhrkalender öffnen">
+      ${dot(k, 'is-small')}<span class="waste-mini-text"><b>${esc(k.short)}</b><small>${esc(when)}</small>${d > 1 ? `<small>in ${d} Tagen</small>` : ''}</span>
+    </button>`;
   };
-  return `<div class="waste-b">
+  return `<div class="waste-b${side.length ? ' has-side' : ''}">
     <div class="tile waste-next waste-hi ${wasteTone(first[0].short)}${soon ? ' is-soon' : ''}">
       <button type="button" class="tile-link" data-action="waste" aria-label="${esc(title)} – Abfuhrkalender öffnen"></button>
-      ${dot(first[0])}
+      <div class="waste-top">${dot(first[0])}${soon ? '' : icon('right', 'icon-sm')}</div>
       <span class="waste-text"><strong>${esc(title)}</strong><small>${esc(sub)}</small></span>
-      ${soon ? `<button type="button" class="tile-btn waste-out" data-action="wasteOut" data-day="${esc(first[0].next)}">${icon('check', 'icon-sm')} Draussen</button>` : icon('right', 'icon-sm')}
+      ${soon ? `<button type="button" class="tile-btn waste-out" data-action="wasteOut" data-day="${esc(first[0].next)}">${icon('check', 'icon-sm')} Draussen</button>` : ''}
     </div>
-    ${rest.length ? `<div class="waste-chips" aria-label="Weitere Abfuhren">${rest.map(chip).join('')}</div>` : ''}
+    ${side.length ? `<div class="waste-side" aria-label="Weitere Abfuhren">${side.map(mini).join('')}</div>` : ''}
     ${note}
   </div>`;
 }
