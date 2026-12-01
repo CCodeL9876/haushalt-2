@@ -1392,7 +1392,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 :root[data-view="heute"] .topbar-actions { position: absolute; top: calc(var(--safe-top) + 30px); right: 16px; }
 :root[data-view="heute"] .view { padding-top: 22px; }
 :root[data-view="heute"] .hd-num { line-height: 1; } /* Outfit hat höhere Ziffern: bei 0.9 wurde die Oberkante knapp */
-:root[data-view="heute"] .heute-date { padding-right: 100px; }
+:root[data-view="heute"] .heute-date { padding-right: 110px; }
 :root[data-view="heute"] .hd-kw { margin-left: 4px; }
 
 /* ---------- Design «Zitrone & Tanne» (Haushalt 2.0) ----------
@@ -1699,21 +1699,20 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
   --wx-cloud-light: color-mix(in srgb, var(--text) 8%, var(--card));
   --wx-moon: var(--suggest-bg);
 }
-/* Mit Wetter: weniger Abstand rechts (Einstellungs-Knopf), damit Datum und Wetter nebeneinander passen */
-:root[data-view="heute"] .heute-date:has(.wx-chip) { padding-right: 54px; }
-.hd-text { min-width: 0; }
 .wx-ic { width: 26px; height: 26px; flex: none; color: var(--text); }
 .wx-chip {
-  margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px 4px 8px;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 3px 12px 3px 7px;
   border: 0; border-radius: 999px; background: var(--card); color: var(--text); white-space: nowrap;
 }
 .wx-chip b { font-size: var(--fs-lg); font-weight: 800; letter-spacing: -0.02em; }
 .wx-chip span { font-size: var(--fs-xs); font-weight: 650; color: var(--muted); }
 .wx-chip.wx-ask span { color: var(--text); font-weight: 750; font-size: var(--fs-sm); }
+/* Unter dem Gruss: Wetter und Hinweis zu Regen/Schnee in einer Zeile (bei wenig Platz umgebrochen) */
 .wx-line {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: calc(100% - 4px); margin: 0 2px 12px; padding: 0; border: 0;
-  background: none; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; text-align: left;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; width: calc(100% - 4px); margin: 0 2px 12px;
+  padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; text-align: left;
 }
+.wx-detail { min-width: 0; }
 .wx-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: var(--card); color: var(--text); font-weight: 750; }
 .wx-pill.is-wet { background: var(--suggest-bg); color: var(--suggest-text); }
 .wx-sheet-hint { margin: 0 0 6px; }
@@ -1759,8 +1758,10 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
     display: grid; grid-template-columns: 330px minmax(0, 1fr); column-gap: 20px; align-items: start;
   }
   :root[data-view="heute"] .heute-head { position: sticky; top: 14px; }
-  :root[data-view="heute"] .heute-date { padding-right: 52px; }
-  :root[data-view="heute"] .topbar-actions { top: 14px; right: auto; left: calc(16px + 330px - 44px); }
+    /* Knöpfe oben rechts (Profil, Einstellungen) bündig mit der linken Spalte */
+  :root[data-view="heute"] .topbar-actions { top: 14px; right: calc(100% - 16px - 330px); }
   :root[data-view="heute"] .hd-num { font-size: calc(40 * var(--u)); }
   :root[data-view="heute"] .heute-greet { font-size: calc(28 * var(--u)); }
 }
+/* Sehr schmale iPhones (SE 1. Generation): KW weglassen, sonst stösst sie an Profil und Einstellungen */
+@media (max-width: 360px) { :root[data-view="heute"] .hd-kw { display: none; } }

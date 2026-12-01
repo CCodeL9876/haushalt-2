@@ -29,21 +29,20 @@ const MAX_TODOS = 5;
 // ---------- Wetter (js/weather.js) ----------
 // Neben dem Datum: Temperatur jetzt und Spanne des Tages; darunter eine Zeile mit dem Hinweis zu Regen/Schnee.
 // Ohne Standort ein kleiner Knopf, der einmal den Standort vom Handy holt.
-function weatherChip() {
+// Unter dem Gruss: Temperatur jetzt und Spanne des Tages, daneben der Hinweis zu Regen/Schnee – alles ein Knopf,
+// der die Stunden öffnet. Ohne Standort ein kleiner Knopf, der einmal den Standort vom Handy holt.
+function weatherLine() {
   if (!weather.loc) {
     if (!hasGeo()) return '';
-    return `<button type="button" class="wx-chip wx-ask" data-action="wxLocate">${wxIcon('partly')}<span>${weather.locating ? 'Suche Standort …' : 'Wetter'}</span></button>`;
+    return `<div class="wx-line"><button type="button" class="wx-chip wx-ask" data-action="wxLocate">${wxIcon('partly')}<span>${weather.locating ? 'Suche Standort …' : 'Wetter anzeigen'}</span></button>${weather.error ? `<span class="wx-detail">${esc(weather.error)}</span>` : ''}</div>`;
   }
   const s = nowSummary(weather.data);
-  if (!s) return `<button type="button" class="wx-chip" data-action="wxOpen">${wxIcon('cloud')}<span>${weather.loading ? '…' : '–'}</span></button>`;
-  return `<button type="button" class="wx-chip" data-action="wxOpen" aria-label="Wetter: ${s.temp} Grad, heute ${s.min} bis ${s.max} Grad">${wxIcon(s.kind)}<b>${s.temp}°</b><span>${s.min}–${s.max}°</span></button>`;
-}
-
-function weatherLine() {
-  if (!weather.loc) return weather.error ? `<p class="wx-line"><span class="wx-pill">${esc(weather.error)}</span></p>` : '';
   const hint = rainHint(weather.data);
-  if (!hint) return weather.error ? `<p class="wx-line"><span class="wx-pill">${esc(weather.error)}</span></p>` : '';
-  return `<button type="button" class="wx-line" data-action="wxOpen"><span class="wx-pill ${hint.tone === 'wet' ? 'is-wet' : ''}">${icon(hint.icon === 'snow' ? 'snowflake' : 'umbrella', 'icon-xs')} ${esc(hint.text)}</span><span class="wx-detail">${esc(hint.detail)}</span></button>`;
+  const chip = s
+    ? `<span class="wx-chip">${wxIcon(s.kind)}<b>${s.temp}°</b><span>${s.min}–${s.max}°</span></span>`
+    : `<span class="wx-chip">${wxIcon('cloud')}<span>${weather.loading ? 'Lädt …' : 'Wetter'}</span></span>`;
+  const label = s ? `Wetter: ${s.temp} Grad, heute ${s.min} bis ${s.max} Grad${hint ? `. ${hint.text}, ${hint.detail}` : ''}` : 'Wetter';
+  return `<button type="button" class="wx-line" data-action="wxOpen" aria-label="${esc(label)}">${chip}${hint ? `<span class="wx-pill ${hint.tone === 'wet' ? 'is-wet' : ''}">${icon(hint.icon === 'snow' ? 'snowflake' : 'umbrella', 'icon-xs')} ${esc(hint.text)}</span><span class="wx-detail">${esc(hint.detail)}</span>` : ''}${!hint && weather.error ? `<span class="wx-detail">${esc(weather.error)}</span>` : ''}</button>`;
 }
 
 function hourCells(rows) {
@@ -572,13 +571,12 @@ export default {
     // haben zwei Kacheln nacheinander nie dieselbe Farbe, auch wenn einzelne fehlen
     let n = 0;
     loadWeather(); // holt nur, wenn älter als 30 Minuten
-    const wx = weatherChip();
     return `
       <div class="heute-head">
       <div class="heute-date">
         <span class="hd-num">${now.getDate()}</span>
-        <span class="hd-text"><b>${esc(holidayName(now) || fmt({ weekday: 'long' }))}</b>${wx ? `${esc(fmt({ month: 'long' }))} · KW ${isoWeek(now)}` : esc(fmt({ month: 'long', year: 'numeric' }))}</span>
-        ${wx || `<span class="hd-kw">KW ${isoWeek(now)}</span>`}
+        <span class="hd-text"><b>${esc(holidayName(now) || fmt({ weekday: 'long' }))}</b>${esc(fmt({ month: 'long', year: 'numeric' }))}</span>
+        <span class="hd-kw">KW ${isoWeek(now)}</span>
       </div>
       <p class="heute-greet">${esc(greeting())}</p>
       ${weatherLine()}
