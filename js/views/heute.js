@@ -303,18 +303,24 @@ function wasteTile() {
   const sub = out ? `Abfuhr ${fmtShort(first[0].next)}` : n === 0 ? `Abfuhr heute · ${fmtShort(first[0].next)}` : n === 1 ? `${fmtShort(first[0].next)} · am besten heute Abend` : `${fmtShort(first[0].next)} · in ${n} Tagen`;
   // Rechts daneben die zwei folgenden Abfuhren als kleine Karten in ihrer Farbe
   const side = rest.slice(0, 2);
+  // Kurzes Datum «Mo 7.12.», damit alles in die halbe Breite passt
+  const short = (key) => { const t = new Date(`${key}T12:00:00`); return `${t.toLocaleDateString('de-CH', { weekday: 'short' }).replace('.', '')} ${t.getDate()}.${t.getMonth() + 1}.`; };
   const mini = (k) => {
     const d = days(k.next);
-    const when = d === 1 ? 'Morgen' : fmtShort(k.next);
+    const when = d === 1 ? 'Morgen' : short(k.next);
     return `<button type="button" class="tile waste-mini ${wasteTone(k.short)}" data-action="waste" aria-label="${esc(k.short)} ${esc(when)} – Abfuhrkalender öffnen">
-      ${dot(k, 'is-small')}<span class="waste-mini-text"><b>${esc(k.short)}</b><small>${esc(when)}</small>${d > 1 ? `<small>in ${d} Tagen</small>` : ''}</span>
+      ${dot(k, 'is-small')}<span class="waste-mini-text"><b>${esc(k.short)}</b><small>${esc(when)}</small></span>
     </button>`;
   };
+  // Neben den kleinen Karten: Name gross, Datum darunter (statt «Nächste Abfuhr: …»)
+  const plain = side.length && n > 1 && !out;
+  const head = plain ? names(first) : title;
+  const line = plain ? `${short(first[0].next)} · in ${n} Tagen` : sub;
   return `<div class="waste-b${side.length ? ' has-side' : ''}">
     <div class="tile waste-next waste-hi ${wasteTone(first[0].short)}${soon ? ' is-soon' : ''}">
       <button type="button" class="tile-link" data-action="waste" aria-label="${esc(title)} – Abfuhrkalender öffnen"></button>
-      <div class="waste-top">${dot(first[0])}${soon ? '' : icon('right', 'icon-sm')}</div>
-      <span class="waste-text"><strong>${esc(title)}</strong><small>${esc(sub)}</small></span>
+      <div class="waste-top">${dot(first[0])}<strong class="waste-head">${esc(head)}</strong></div>
+      <small class="waste-sub">${esc(line)}</small>
       ${soon ? `<button type="button" class="tile-btn waste-out" data-action="wasteOut" data-day="${esc(first[0].next)}">${icon('check', 'icon-sm')} Draussen</button>` : ''}
     </div>
     ${side.length ? `<div class="waste-side" aria-label="Weitere Abfuhren">${side.map(mini).join('')}</div>` : ''}
