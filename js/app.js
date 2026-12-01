@@ -76,6 +76,7 @@ function render(source = 'local') {
   const scrolled = [...root.querySelectorAll('[data-keep-scroll]')].map((el) => [el.dataset.keepScroll, el.scrollLeft]);
   root.innerHTML = current.render();
   for (const [key, x] of scrolled) { const el = root.querySelector(`[data-keep-scroll="${key}"]`); if (el) el.scrollLeft = x; }
+  document.documentElement.style.setProperty('--wave-x', `${Math.round(-(root.querySelector('.hero-swipe')?.scrollLeft || 0) * 0.5)}px`);
   if (focusedId) document.getElementById(focusedId)?.focus({ preventScroll: true });
   else if (focusAction) {
     const same = [...root.querySelectorAll(`[data-action="${CSS.escape(focusAction)}"]`)];
@@ -175,6 +176,11 @@ boot(() => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { pull(); refreshCalendars(); } });
   window.addEventListener('online', () => pull());
 });
+
+// Heute: Die grüne Welle unter dem Gruss bewegt sich beim Wischen der Karten («Jetzt wichtig») seitwärts mit
+root.addEventListener('scroll', (e) => {
+  if (e.target.classList?.contains('hero-swipe')) document.documentElement.style.setProperty('--wave-x', `${Math.round(-e.target.scrollLeft * 0.5)}px`);
+}, { capture: true, passive: true });
 
 setupPullToRefresh();
 
