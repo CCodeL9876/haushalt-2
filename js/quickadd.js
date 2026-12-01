@@ -106,8 +106,8 @@ export function guessType(text) {
 
 function allLists() {
   return [
-    ...state.todolists.map((l) => ({ scope: 'shared', l })),
-    ...personal().lists.map((l) => ({ scope: 'personal', l })),
+    ...state.todolists.filter((l) => l.kind !== 'merk').map((l) => ({ scope: 'shared', l })),
+    ...personal().lists.filter((l) => l.kind !== 'merk').map((l) => ({ scope: 'personal', l })),
   ];
 }
 function lastList() {

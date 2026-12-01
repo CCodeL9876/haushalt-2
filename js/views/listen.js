@@ -1,12 +1,13 @@
-// Listen: Einkauf und ToDo unter einem Tab, oben umschaltbar (wie Essen und Geld). Die Teile bleiben eigene Dateien
+// Listen: Einkauf, ToDo und Merken unter einem Tab, oben umschaltbar (wie Essen und Geld). Die Teile bleiben eigene Dateien
 // (einkauf.js, todo.js); diese hier zeigt den gewählten und leitet Klicks und Eingaben an ihn weiter.
 // #einkauf und #todo (auch #todo/shared/<Liste> aus Mitteilungen) führen direkt in den passenden Teil.
 
 import { refresh } from '../store.js';
 import einkauf from './einkauf.js';
 import todo from './todo.js';
+import merken from './merken.js';
 
-const PARTS = [einkauf, todo];
+const PARTS = [einkauf, todo, merken];
 const PART_KEY = 'haushalt.listen';
 
 let partId = (() => { try { const v = localStorage.getItem(PART_KEY); return PARTS.some((p) => p.id === v) ? v : 'einkauf'; } catch { return 'einkauf'; } })();
@@ -30,6 +31,7 @@ export default {
   enter(id, rest) {
     choose(id);
     if (id === 'todo') todo.enter(id, rest);
+    if (id === 'merken') merken.enter(id, rest);
   },
 
   render() {

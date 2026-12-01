@@ -13,10 +13,11 @@ import { addons, combinedItems, fromTemplate, newPackItem, packActions, packInfo
 import { avatar, closeSheet, esc, icon, openSheet, toast, undoRemove } from '../ui.js';
 import { currentMember } from '../login.js';
 import { addDays, dateKey, fmtShort, todayKey } from '../dates.js';
+import { isMerk, toMerk } from '../merk.js';
 import { REPEAT_CHOICES, formatDates, nextDue, parseDates, parseIcs, repeatChoice, repeatFromChoice, repeatLabel } from '../repeat.js';
 
 // Beide Arten gleich behandeln: d = { lists, todos }; Zuweisungen an d.lists/d.todos werden übernommen
-const SCOPES = {
+export const SCOPES = {
   shared: {
     data: () => ({ lists: state.todolists, todos: state.todos }),
     change: (fn) => update((s) => {
@@ -156,7 +157,7 @@ function overview() {
   const shared = SCOPES.shared.data();
   const mine = SCOPES.personal.data();
   const section = (scope, d, title, hint) => {
-    const lists = sortedLists(d.lists);
+    const lists = sortedLists(d.lists.filter((l) => !isMerk(l))); // Merklisten stehen unter Merken (js/views/merken.js)
     const tools = arranging === scope
       ? `<button type="button" class="btn btn-primary btn-sm" data-action="arrange" data-scope="">Fertig</button>`
       : `${lists.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm" data-action="arrange" data-scope="${scope}" aria-label="Listen anordnen">${icon('sort', 'icon-sm')}<span class="btn-label"> Anordnen</span></button>` : ''}
@@ -405,14 +406,14 @@ function listView(scope, list, d) {
 function current() {
   if (!open) return null;
   const d = SCOPES[open.scope].data();
-  const list = d.lists.find((l) => l.id === open.id);
+  const list = d.lists.find((l) => l.id === open.id && !isMerk(l));
   if (!list) setOpen(null);
   return list ? { scope: open.scope, list, d, change: SCOPES[open.scope].change } : null;
 }
 
 // Ziele fürs Verschieben: alle Listen ausser Packlisten (deren Einträge sind anders aufgebaut, js/packliste.js)
 const moveTargets = (scope) => [...SCOPES[scope].data().lists]
-  .filter((l) => l.kind !== 'pack')
+  .filter((l) => !l.kind) // ohne Pack- und Merklisten
   .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || (a.createdAt || 0) - (b.createdAt || 0));
 const listOptions = (cur) => [['shared', 'Geteilt'], ['personal', 'Nur für mich']].map(([scope, label]) => {
   const lists = moveTargets(scope);
@@ -647,6 +648,13 @@ function editList(cur) {
         </div>
         <p class="muted small" style="margin:6px 0 0">Dazunehmen ergänzt nur, was noch fehlt. Eigene Vorlagen gelten für den ganzen Haushalt.</p>
       </div>` : `
+      <div class="field"><span>Art</span>
+        <div class="seg seg-wide" role="radiogroup" aria-label="Listenart">
+          <label class="seg-btn"><input type="radio" name="kind" value="todo" checked>${icon('check', 'icon-sm')} ToDo</label>
+          <label class="seg-btn"><input type="radio" name="kind" value="merk">📌 Merkliste</label>
+        </div>
+        <p class="muted small" style="margin:-6px 0 0">Merkliste: für Ideen und Sammlungen ohne Datum (Geschenke, Filme …), steht dann unter Listen → Merken. Daten wandern in die Notiz.</p>
+      </div>
       <div class="field"><span>Abfuhrplan</span>
         <p class="muted small" style="margin:0 0 8px">Kalender-Datei (.ics) der Gemeinde einlesen: Altpapier, Grüngut, Karton … werden zu wiederkehrenden ToDos mit den Daten aus dem Plan.</p>
         <label class="btn btn-block">${icon('calendar', 'icon-sm')} Kalender-Datei wählen<input type="file" name="ics" accept=".ics,text/calendar" hidden></label>
@@ -661,7 +669,12 @@ function editList(cur) {
         if (!l) return;
         l.name = name.slice(0, 60);
         if (l.kind === 'pack') l.days = Math.min(90, Math.max(0, Math.round(Number(data.get('days')) || 0)));
+        if (!l.kind && data.get('kind') === 'merk') toMerk(d, l.id);
       });
+      if (!list.kind && data.get('kind') === 'merk') {
+        setOpen(null);
+        toast(`«${name}» ist jetzt eine Merkliste`, { label: 'Öffnen', run() { location.hash = `#merken/${cur.scope}/${list.id}`; } });
+      }
     },
     actions: {
       saveTemplate() { saveTemplate(update, list, cur.d.todos); },

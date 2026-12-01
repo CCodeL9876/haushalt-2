@@ -48,8 +48,8 @@ export function refreshReminder() {
 
 function form(r, enabled) {
   const option = (scope, l) => `<option value="${scope}:${esc(l.id)}" ${r?.scope === scope && r?.listId === l.id ? 'selected' : ''}>${esc(l.name)}</option>`;
-  const shared = state.todolists;
-  const mine = personal().lists;
+  const shared = state.todolists.filter((l) => l.kind !== 'merk');
+  const mine = personal().lists.filter((l) => l.kind !== 'merk');
   const days = r?.days || DEFAULT.days;
   return `
     <p class="small" style="margin-top:0">Jeden Morgen eine Mitteilung mit den ToDos, die heute dran sind (fällig bis heute oder ohne Datum).

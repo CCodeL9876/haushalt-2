@@ -10,6 +10,7 @@ import { loadMystrom, mystrom, mystromAvailable, mystromDevice, setMystrom } fro
 import { fridgeMatch, pickMenus } from '../js/menuroll.js';
 import { donutSvg } from '../js/donut.js';
 import { describe, nowSummary, periodsFor, rainHint } from '../js/weather.js';
+import { looksLikeMerk, merkEmoji, toMerk, toTodo } from '../js/merk.js';
 import { addMonths, billInMonth, curMonth, monthSums, setPaidBy, untilSums, updatePlan, useShared } from '../js/planung.js';
 
 const results = [];
@@ -246,6 +247,36 @@ function testFinanz() {
 }
 
 // Wetter: Hinweis zu Regen/Schnee aus den Stundenwerten (Open-Meteo-Format, lokale Zeiten)
+function testMerk() {
+  const now = Date.UTC(2026, 11, 1, 12);
+  const d = {
+    lists: [{ id: 'l', name: 'Geschenke' }, { id: 'p', name: 'Ferien', kind: 'pack' }],
+    todos: [
+      { id: 'a', listId: 'l', title: 'Buch', note: '', done: false, due: '2026-12-10', time: '18:00', pinned: true, assignee: 'm' },
+      { id: 'b', listId: 'l', title: 'Schal', note: 'rot', done: true, doneAt: now - 1000 },
+      { id: 'c', listId: 'x', title: 'Andere Liste', done: false, due: '2026-12-02' },
+    ],
+  };
+  toMerk(d, 'l', now);
+  const [a, b, c] = d.todos;
+  eq('Merkliste: Liste umgestellt', d.lists[0].kind, 'merk');
+  eq('Merkliste: Datum wandert in die Notiz', a.note.startsWith('Datum war') && a.note.includes('18:00'), true);
+  eq('Merkliste: ToDo-Felder entfernt', ['due', 'time', 'pinned', 'assignee'].some((k) => k in a), false);
+  eq('Merkliste: Erledigtes wird gebraucht', [b.done, b.usedAt], [false, now - 1000]);
+  eq('Merkliste: andere Listen unberührt', c.due, '2026-12-02');
+  toMerk(d, 'p', now);
+  eq('Merkliste: Packliste bleibt Packliste', d.lists[1].kind, 'pack');
+  toTodo(d, 'l');
+  eq('Merkliste zurück: Gebrauchtes ist erledigt', [d.lists[0].kind, b.done, b.doneAt, 'usedAt' in b], [undefined, true, now - 1000, false]);
+  eq('Merkliste zurück: Datumsfeld vorhanden', a.due, '');
+  const todos = ['1', '2', '3'].map((id) => ({ id, listId: 'k', title: id, done: false }));
+  eq('Vorschlag: Liste ohne Daten sieht nach Merkliste aus', looksLikeMerk({ id: 'k', name: 'Filme' }, todos, now), true);
+  eq('Vorschlag: mit Datum nicht', looksLikeMerk({ id: 'k', name: 'Filme' }, [...todos, { id: '4', listId: 'k', done: false, due: '2026-12-05' }], now), false);
+  eq('Vorschlag: «Bleibt ToDo» blendet aus', looksLikeMerk({ id: 'k', name: 'Filme', keepTodo: true }, todos, now), false);
+  eq('Vorschlag: kürzlich abgehakt nicht', looksLikeMerk({ id: 'k', name: 'Filme' }, [...todos, { id: '5', listId: 'k', done: true, doneAt: now - 86400000 }], now), false);
+  eq('Symbol am Namen erraten', [merkEmoji({ name: 'Geschenkideen' }), merkEmoji({ name: 'Irgendwas' }), merkEmoji({ name: 'X', emoji: '🐱' })], ['🎁', '📌', '🐱']);
+}
+
 function testWeather() {
   const now = new Date(2026, 11, 1, 8, 20);
   const mk = (probs, codes = [], precip = []) => {
@@ -280,6 +311,7 @@ function testWeather() {
 export async function run() {
   testFinanz();
   testWeather();
+  testMerk();
   testBalances();
   testMenuRoll();
   testDonut();
