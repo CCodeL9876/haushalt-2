@@ -13,7 +13,7 @@ import {
 
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const MONTHS_LONG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const PAGES = [['jahr', 'Jahr', 'calendar'], ['monat', 'Monat', 'chart'], ['buchungen', 'Rechnungen & Ausgaben', 'receipt'], ['toepfe', 'Töpfe', 'star']];
+const PAGES = [['monat', 'Monat', 'chart'], ['jahr', 'Jahr', 'calendar'], ['buchungen', 'Buchungen', 'receipt'], ['toepfe', 'Töpfe', 'star']];
 const SPLITS = [['none', 'Nur ich'], ['half', 'Hälfte (50 %)'], ['third', 'Ein Drittel'], ['custom', 'Eigener Anteil …']];
 const SCOPES = [['personal', 'Persönlich', 'lock'], ['household', 'Haushalt', 'users']];
 
@@ -38,11 +38,15 @@ const isCurrentYear = () => ui.year === now.getFullYear();
 const scopeSeg = () => `<div class="seg fin-scope" role="group" aria-label="Bereich">${SCOPES.map(([id, label, ic]) => `
   <button type="button" class="seg-btn" data-action="finScope" data-id="${id}" aria-pressed="${id === ui.scope}">${icon(ic, 'icon-xs')} ${label}</button>`).join('')}</div>`;
 
-function head(title, stepper) {
+// Titel mit Vor/Zurück links und rechts (eine Zeile), darunter Persönlich/Haushalt
+function head(title, action, prevLabel, nextLabel) {
   return `<div class="fin-head">
-    <h2 class="fin-title">${esc(title)}</h2>
+    <div class="fin-titlebar">
+      <button type="button" class="icon-btn" data-action="${action}" data-d="-1" aria-label="${prevLabel}">${icon('left')}</button>
+      <h2 class="fin-title">${esc(title)}</h2>
+      <button type="button" class="icon-btn" data-action="${action}" data-d="1" aria-label="${nextLabel}">${icon('right')}</button>
+    </div>
     ${scopeSeg()}
-    <span class="fin-step">${stepper}</span>
   </div>`;
 }
 
@@ -86,7 +90,7 @@ function yearPage() {
   const istMode = ui.yearMode === 'ist';
   const saving = s.byGroup.saving.reduce((a, b) => a + b, 0);
   const quote = s.incTotal ? Math.round(((saving + Math.max(0, s.diffTotal)) / s.incTotal) * 100) : 0;
-  return `${head(`Jahresplan ${ui.year}`, `<button type="button" class="icon-btn" data-action="finYear" data-d="-1" aria-label="Vorjahr">${icon('left')}</button><b>${ui.year}</b><button type="button" class="icon-btn" data-action="finYear" data-d="1" aria-label="Nächstes Jahr">${icon('right')}</button>`)}
+  return `${head(`Jahresplan ${ui.year}`, 'finYear', 'Vorjahr', 'Nächstes Jahr')}
     <div class="fin-kpis">
       ${kpi(`Einnahmen ${ui.year}${istMode ? ' (erfasst)' : ''}`, francs(s.incTotal))}
       ${kpi('Ausgaben, Rücklagen & Sparen', francs(s.outTotal))}
@@ -114,7 +118,8 @@ function entryForm() {
   const date = curMonth ? todayKey() : `${ui.year}-${String(ui.month + 1).padStart(2, '0')}-01`;
   const names = [...new Set((state.members || []).map((m) => m.name).filter(Boolean))];
   return `<form class="card fin-card fin-entry" data-form="finEntry" novalidate>
-    <div class="fin-card-h"><h3>Erfassen</h3><small class="muted">Einnahmen: Kategorie unter «Einnahmen» wählen</small></div>
+    <div class="fin-card-h"><h3>Erfassen</h3><button type="button" class="icon-btn" data-action="finEntryToggle" aria-label="Erfassen schliessen">${icon('x', 'icon-sm')}</button></div>
+    <p class="muted small fin-entry-hint">Einnahmen: Kategorie unter «Einnahmen» wählen.</p>
     <div class="fin-entry-top">
       <div class="seg" role="group" aria-label="Art">
         <label class="seg-btn"><input type="radio" name="kind" value="expense" data-input="finForm" checked> Ausgabe</label>
@@ -126,7 +131,7 @@ function entryForm() {
       <datalist id="fe-names">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
     </div>
     <div class="fin-entry-row">
-      <input class="input" id="fe-amount" name="amount" inputmode="decimal" placeholder="Betrag (ganz), z. B. 86.40" autocomplete="off" required aria-label="Betrag">
+      <input class="input" id="fe-amount" name="amount" inputmode="decimal" placeholder="Ganzer Betrag" autocomplete="off" required aria-label="Betrag">
       <select class="select" id="fe-cat" name="cat" aria-label="Kategorie">${categoryOptions(ui.lastCat)}</select>
       <input class="input" id="fe-date" name="date" type="date" value="${date}" aria-label="Datum">
       <input class="input" id="fe-note" name="note" placeholder="Notiz, z. B. Swisscom" maxlength="80" autocomplete="off" aria-label="Notiz">
@@ -183,15 +188,14 @@ const ring = (pct) => `<svg class="fin-ring" viewBox="0 0 44 44" aria-hidden="tr
 function monthPage() {
   const d = data();
   const s = monthSummary(d, ui.year, ui.month);
-  const incomeLabel = s.incomeIst ? 'Einnahmen (erfasst)' : 'Einnahmen (geplant)';
-  return `${head(`${MONTHS_LONG[ui.month]} ${ui.year}`, `<button type="button" class="icon-btn" data-action="finMonth" data-d="-1" aria-label="Vormonat">${icon('left')}</button><b>Monat</b><button type="button" class="icon-btn" data-action="finMonth" data-d="1" aria-label="Nächster Monat">${icon('right')}</button>`)}
+  return `${head(`${MONTHS_LONG[ui.month]} ${ui.year}`, 'finMonth', 'Vormonat', 'Nächster Monat')}
+    ${kpi('Bleibt diesen Monat', francs(s.left), 'nach allem Geplanten', `dark fin-hero${s.left < 0 ? ' is-neg' : ''}`)}
     <div class="fin-kpis">
-      ${kpi(incomeLabel, francs(s.incomeIst || s.incomePlan), s.incomeIst && s.incomePlan ? `geplant ${francs(s.incomePlan)}` : '')}
-      ${kpi('Geplant (inkl. Töpfe)', francs(s.outPlan))}
-      ${kpi('Ausgegeben', francs(s.outIst), s.spend.some((r) => r.ist > r.plan) ? `<span class="neg">${esc(s.spend.filter((r) => r.ist > r.plan).map((r) => r.cat.name).slice(0, 2).join(', '))} über Plan</span>` : '', 'lilac')}
-      ${kpi('Bleibt diesen Monat', francs(s.left), 'nach allem Geplanten', `dark${s.left < 0 ? ' is-neg' : ''}`)}
+      ${kpi('Einnahmen', francs(s.incomeIst || s.incomePlan), s.incomeIst ? (s.incomePlan ? `geplant ${francs(s.incomePlan)}` : 'erfasst') : 'geplant')}
+      ${kpi('Geplant', francs(s.outPlan), 'inkl. Töpfe')}
+      ${kpi('Ausgegeben', francs(s.outIst), s.spend.some((r) => r.ist > r.plan) ? `<span class="neg">${esc(s.spend.filter((r) => r.ist > r.plan).map((r) => r.cat.name).slice(0, 2).join(', '))} über Plan</span>` : '')}
     </div>
-    ${entryForm()}
+    ${ui.entryOpen ? entryForm() : `<button type="button" class="btn btn-primary btn-block fin-entry-open" data-action="finEntryToggle">${icon('plus', 'icon-sm')} Ausgabe oder Rechnung erfassen</button>`}
     <div class="fin-cols">
       <div class="card fin-card"><div class="fin-card-h"><h3>Plan und Ist je Kategorie</h3><small class="muted">Balken = ausgegeben</small></div>${budgetRows(s)}
         <div class="fin-card-h" style="margin-top:18px"><h3>Buchungen</h3></div>${entriesHtml(monthEntries(d, ui.year, ui.month))}</div>
@@ -215,7 +219,7 @@ function bookingsPage() {
   const openBills = d.entries.filter(isOpenBill);
   const months = [...new Set(list.map((e) => e.date.slice(0, 7)))];
   const segBtns = (key, opts) => opts.map(([v, l]) => `<button type="button" class="seg-btn" data-action="finFilterSet" data-key="${key}" data-id="${v}" aria-pressed="${f[key] === v}">${l}</button>`).join('');
-  return `${head('Rechnungen & Ausgaben', `<button type="button" class="icon-btn" data-action="finYear" data-d="-1" aria-label="Vorjahr">${icon('left')}</button><b>${ui.year}</b><button type="button" class="icon-btn" data-action="finYear" data-d="1" aria-label="Nächstes Jahr">${icon('right')}</button>`)}
+  return `${head(`Buchungen ${ui.year}`, 'finYear', 'Vorjahr', 'Nächstes Jahr')}
     <div class="fin-kpis">
       ${kpi('Gefunden', String(list.length), f.q || f.cat || f.kind !== 'all' || f.status !== 'all' ? 'mit Filter' : `alle aus ${ui.year}`)}
       ${kpi('Ausgaben (dein Anteil)', francs(sum((e) => (isIncomeCat(e.catId) ? 0 : e.amount))), list.some((e) => isIncomeCat(e.catId)) ? `Einnahmen ${francs(sum((e) => (isIncomeCat(e.catId) ? e.amount : 0)))}` : '')}
@@ -269,7 +273,7 @@ function potsPage() {
   const sts = list.map((c) => potStatus(d, c, ui.year, ui.month));
   const sum = (k) => sts.reduce((s, x) => s + x[k], 0);
   const done = sts.filter((x) => !x.need).length;
-  return `${head('Töpfe', `<button type="button" class="icon-btn" data-action="finMonth" data-d="-1" aria-label="Vormonat">${icon('left')}</button><b>${MONTHS[ui.month]} ${ui.year}</b><button type="button" class="icon-btn" data-action="finMonth" data-d="1" aria-label="Nächster Monat">${icon('right')}</button>`)}
+  return `${head(`Töpfe · ${MONTHS[ui.month]} ${ui.year}`, 'finMonth', 'Vormonat', 'Nächster Monat')}
     <p class="muted small fin-hint">Ein Topf ist eine Kategorie mit Ziel: ein Gesamtbetrag bis zu einem Datum (z. B. Ferien) oder ein fixer Betrag pro Monat (z. B. Lebensmittel). Was du hier zuweist, ist der Plan dieses Monats – dieselbe Zahl wie in der Jahrestabelle. Buchungen in der Kategorie gelten als aus dem Topf ausgegeben.</p>
     ${list.length ? `<div class="fin-kpis">
       ${kpi(`Zugewiesen ${MONTHS_LONG[ui.month]}`, francs(sum('thisMonth')))}
@@ -381,6 +385,12 @@ export default {
 
   actions: {
     finPage(el) { ui.page = el.dataset.id; saveUi(); refresh(); window.scrollTo(0, 0); },
+    // Erfassen auf Wunsch aufklappen; bleibt offen, bis man es schliesst (für mehrere Buchungen nacheinander)
+    finEntryToggle() {
+      ui.entryOpen = !ui.entryOpen;
+      refresh();
+      if (ui.entryOpen) requestAnimationFrame(() => document.getElementById('fe-amount')?.focus());
+    },
     finScope(el) { ui.scope = el.dataset.id; saveUi(); refresh(); },
     finYear(el) { ui.year += Number(el.dataset.d); refresh(); },
     finYearMode(el) { ui.yearMode = el.dataset.id; refresh(); },

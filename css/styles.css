@@ -1558,11 +1558,12 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .fin-nav-btn[aria-current="page"] { background: var(--hero); color: var(--on-hero); }
 .fin-nav-note { display: none; }
 .fin-main { display: grid; gap: 14px; min-width: 0; }
-.fin-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.fin-head { display: grid; justify-items: center; gap: 8px; }
 .fin-title { margin: 0; font-size: var(--fs-3xl); font-weight: 800; letter-spacing: -0.035em; }
 .fin-scope { margin: 0; }
-.fin-step { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 750; }
-.fin-step .icon-btn { width: 36px; height: 36px; background: var(--card); }
+.fin-titlebar { display: flex; align-items: center; gap: 8px; width: 100%; }
+.fin-titlebar .fin-title { flex: 1; min-width: 0; text-align: center; text-wrap: balance; }
+.fin-titlebar .icon-btn { flex: none; width: 40px; height: 40px; background: var(--card); }
 .fin-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .fin-kpi { min-width: 0; padding: 14px 16px; border-radius: 20px; background: var(--card); }
 .fin-kpi small { display: block; font-size: var(--fs-xs); font-weight: 650; color: var(--muted); }
@@ -1650,7 +1651,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .fin-reserve .btn { grid-column: 2; justify-self: start; }
 
 @media (min-width: 720px) {
-  .fin-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fin-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .fin-entry-row { grid-template-columns: 1fr 1.2fr 0.9fr 1.4fr auto; }
   .fin-entry-row .btn { grid-column: auto; }
   .fin-reserve { grid-template-columns: 44px minmax(0, 1fr) auto auto; }
@@ -2041,3 +2042,23 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .hint-close { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--text-soft); }
 button.waste-note { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 4px; border: 0; background: none; text-align: left; font: inherit; font-size: var(--fs-xs); font-weight: 650; color: var(--text-soft); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 button.waste-note .icon-xs { flex: none; }
+
+/* Finanzen am Handy: Seitenwahl als ein Umschalter, eine grosse Antwort («Bleibt»), drei kleine Zahlen, Erfassen auf Wunsch */
+.fin-kpi.fin-hero { padding: 18px 20px 16px; }
+.fin-kpi.fin-hero b { font-size: var(--fs-5xl); line-height: 1.05; margin-top: 4px; }
+.fin-entry-hint { margin: -4px 0 10px; }
+.fin-entry-open { min-height: 48px; }
+@media (max-width: 979px) {
+  .fin-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: 999px; background: var(--seg-bg); }
+  .fin-nav-btn { justify-content: center; min-height: 38px; padding: 0 4px; background: transparent; font-size: var(--fs-xs); }
+  .fin-nav-btn .icon-sm { display: none; }
+  .fin-nav-btn[aria-current="page"] { background: var(--seg-active-bg); color: var(--seg-active-text); }
+  .fin-title { font-size: var(--fs-2xl); }
+  .fin-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .fin-kpis .fin-kpi { padding: 10px 12px; border-radius: 16px; }
+  .fin-kpis .fin-kpi b { font-size: var(--fs-xl); }
+  .fin-kpis .fin-kpi small, .fin-kpis .fin-kpi em { font-size: var(--fs-2xs); }
+}
+/* Vier Kennzahlen (Jahr) bleiben im 2×2-Raster bzw. breit in einer Reihe */
+@media (max-width: 979px) { .fin-kpis:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 980px) { .fin-kpis:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
