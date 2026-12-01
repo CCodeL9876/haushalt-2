@@ -1,11 +1,11 @@
-// Merken (Teil von Listen): Merklisten als Sammelkarten – Geschenkideen, Filme, Restaurants … Ohne Datum und ohne
+// Merken (Teil von Listen): Merklisten als Karussell grosser Bildkarten – Geschenkideen, Filme, Restaurants … Ohne Datum und ohne
 // Abhaken; ein Eintrag wird «gebraucht» oder lässt sich als ToDo mit Datum planen. Daten und Umstellen: js/merk.js.
 // Geteilte Merklisten liegen bei den ToDo-Listen in state.todolists, persönliche in personal() (js/personal.js).
 
 import { memberById, refresh, uid } from '../store.js';
 import { closeSheet, esc, icon, openSheet, toast, undoRemove } from '../ui.js';
 import { currentMember } from '../login.js';
-import { isMerk, looksLikeMerk, merkEmoji, toMerk, toTodo } from '../merk.js';
+import { THEMES, guessTheme, isMerk, looksLikeMerk, merkImg, merkTheme, toMerk, toTodo } from '../merk.js';
 import { SCOPES } from './todo.js';
 
 const OPEN_KEY = 'haushalt.merkOpen';
@@ -40,18 +40,58 @@ const active = (d, list) => d.todos.filter((t) => t.listId === list.id && !t.use
 
 // ---------- Übersicht ----------
 
-function card(scope, list, d) {
+// Alle Merklisten (geteilte zuerst) als grosse Karten zum Durchwischen: Bild, Name, die drei neusten Einträge.
+// Darunter alle als kleine Chips zum direkten Springen. Die zuletzt gezeigte Karte bleibt beim Neuzeichnen stehen.
+let slide = 0;
+const allMerk = () => ['shared', 'personal'].flatMap((scope) => merkLists(scope).map((list) => ({ scope, list, d: SCOPES[scope].data() })));
+
+function slideHtml({ scope, list, d }) {
   const items = active(d, list).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
-  const info = items.length ? `${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'}` : 'Noch leer';
   return `
-    <li class="merk-card">
-      <button type="button" data-action="merkOpen" data-scope="${scope}" data-id="${esc(list.id)}">
-        <span class="merk-emoji" aria-hidden="true">${esc(merkEmoji(list))}</span>
-        <strong>${esc(list.name)}</strong>
-        <small>${esc(info)}${items[0] ? ` · ${esc(items[0].title)}` : ''}</small>
+    <li class="mk-slide">
+      <button type="button" data-action="merkOpen" data-scope="${scope}" data-id="${esc(list.id)}" aria-label="${esc(list.name)} öffnen, ${items.length} Einträge">
+        <img class="mk-pic" src="${merkImg(list)}" alt="" loading="lazy">
+        <span class="mk-in">
+          <span class="mk-hd"><strong>${esc(list.name)}</strong><small>${scope === 'personal' ? `${icon('lock', 'icon-xs')} ` : ''}${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'}</small></span>
+          ${items.length
+            ? `<ol class="mk-peek">${items.slice(0, 3).map((t) => `<li>${esc(t.title)}</li>`).join('')}</ol>`
+            : '<span class="mk-empty">Noch leer – antippen und den ersten Eintrag notieren</span>'}
+        </span>
       </button>
     </li>`;
 }
+
+function overview() {
+  const all = allMerk();
+  const count = all.length + 1; // + «Neue Merkliste»
+  slide = Math.min(slide, count - 1);
+  setTimeout(() => {
+    const car = document.querySelector('.mk-car');
+    if (car && slide) car.scrollLeft = slide * (car.firstElementChild.offsetWidth + 10);
+  });
+  return `
+    ${suggestions()}
+    <ul class="mk-car" aria-label="Merklisten">
+      ${all.map(slideHtml).join('')}
+      <li class="mk-slide mk-new"><button type="button" data-action="merkNew">${icon('plus')}<b>Neue Merkliste</b><small>Geschenkideen, Filme, Restaurants, Masse …</small></button></li>
+    </ul>
+    <div class="mk-dots" aria-hidden="true">${Array.from({ length: count }, (_, i) => `<i${i === slide ? ' class="on"' : ''}></i>`).join('')}</div>
+    ${all.length ? `
+      <h2 class="section-title">Alle Merklisten</h2>
+      <div class="mk-chips">${all.map(({ scope, list, d }) => `
+        <button type="button" class="mk-chip" data-action="merkOpen" data-scope="${scope}" data-id="${esc(list.id)}">
+          <img src="${merkImg(list)}" alt="" loading="lazy">${scope === 'personal' ? icon('lock', 'icon-xs') : ''}${esc(list.name)}<small>${active(d, list).length}</small>
+        </button>`).join('')}
+      </div>` : ''}`;
+}
+
+// Mitwischen: Punkte unter dem Karussell nachführen (Scroll-Ereignisse steigen nicht auf, darum «capture»)
+document.addEventListener('scroll', (e) => {
+  const car = e.target;
+  if (!car.classList?.contains('mk-car') || !car.firstElementChild) return;
+  slide = Math.round(car.scrollLeft / (car.firstElementChild.offsetWidth + 10));
+  car.nextElementSibling?.querySelectorAll('i').forEach((dot, i) => dot.classList.toggle('on', i === slide));
+}, { capture: true, passive: true });
 
 // ToDo-Listen ohne Daten, in denen lange nichts abgehakt wurde → Vorschlag, sie hierher zu nehmen
 function suggestions() {
@@ -71,24 +111,6 @@ function suggestions() {
           <button type="button" class="btn btn-sm btn-ghost" data-action="merkKeep" data-scope="${scope}" data-id="${esc(l.id)}" aria-label="${esc(l.name)} bleibt ToDo-Liste">Bleibt ToDo</button>
         </div>`).join('')}
     </div>`;
-}
-
-function overview() {
-  const section = (scope, title, hint) => {
-    const d = SCOPES[scope].data();
-    const lists = merkLists(scope);
-    return `
-      <h2 class="section-title">${title}</h2>
-      <p class="muted small todo-hint">${icon(scope === 'personal' ? 'lock' : 'users', 'icon-sm')}${hint}</p>
-      <ul class="merk-shelf">
-        ${lists.map((l) => card(scope, l, d)).join('')}
-        <li class="merk-card merk-add"><button type="button" data-action="merkNew" data-scope="${scope}">${icon('plus', 'icon-sm')} Neue Merkliste</button></li>
-      </ul>`;
-  };
-  return `
-    ${suggestions()}
-    ${section('shared', 'Geteilt', 'Für alle im Haushalt')}
-    ${section('personal', 'Nur für mich', 'Nur für dich')}`;
 }
 
 // ---------- Eine Merkliste ----------
@@ -118,7 +140,7 @@ function listView(cur) {
     <div class="todo-head">
       <button type="button" class="icon-btn" data-action="merkBack" aria-label="Zurück zu allen Merklisten">${icon('left')}</button>
       <div class="todo-head-title">
-        <strong>${esc(merkEmoji(list))} ${esc(list.name)}</strong>
+        <strong><img class="mk-head-pic" src="${merkImg(list)}" alt="">${esc(list.name)}</strong>
         <small class="muted">${scope === 'personal' ? `${icon('lock', 'icon-xs')} Nur für mich` : `${icon('users', 'icon-xs')} Geteilt`} · ${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'}</small>
       </div>
       <button type="button" class="icon-btn" data-action="merkEditList" aria-label="Merkliste umbenennen, umstellen oder löschen">${icon('settings')}</button>
@@ -139,38 +161,52 @@ function listView(cur) {
 
 // ---------- Fenster ----------
 
-const emojiField = (value, placeholder) => `
-  <label class="field"><span>Symbol (ein Emoji, leer = automatisch)</span>
-    <input class="input merk-emoji-input" name="emoji" value="${esc(value || '')}" maxlength="4" autocomplete="off" placeholder="${esc(placeholder)}">
-  </label>`;
-const cleanEmoji = (v) => [...String(v || '').trim()].slice(0, 2).join('');
+// Bild wählen: alle Themen als kleine Bilder; vorgewählt ist das gewählte oder das am Namen erratene
+const themePicker = (key) => `
+  <div class="field"><span>Bild</span>
+    <div class="mk-themes" role="radiogroup" aria-label="Bild">
+      ${THEMES.map((t) => `<label class="mk-theme"><input type="radio" name="theme" value="${t.key}"${t.key === key ? ' checked' : ''}><img src="assets/merk/${t.key}.svg" alt=""><span>${esc(t.label)}</span></label>`).join('')}
+    </div>
+  </div>`;
 
-function newMerk(scope) {
+function newMerk() {
+  let picked = false; // Bild selbst gewählt: dann nicht mehr dem Namen nachführen
   const form = openSheet({
-    title: scope === 'personal' ? 'Neue persönliche Merkliste' : 'Neue geteilte Merkliste',
+    title: 'Neue Merkliste',
     body: `
       <label class="field"><span>Name</span>
         <input class="input" name="name" required maxlength="60" autocomplete="off" placeholder="z. B. Geschenkideen, Filme, Restaurants">
       </label>
-      ${emojiField('', '📌')}
-      <p class="muted small" style="margin:0">${scope === 'personal' ? 'Nur du siehst diese Liste.' : 'Alle im Haushalt sehen und ergänzen diese Liste.'}</p>`,
+      <div class="seg seg-wide" role="radiogroup" aria-label="Für wen">
+        <label class="seg-btn"><input type="radio" name="scope" value="shared" checked>${icon('users', 'icon-sm')} Geteilt</label>
+        <label class="seg-btn"><input type="radio" name="scope" value="personal">${icon('lock', 'icon-sm')} Nur für mich</label>
+      </div>
+      ${themePicker('allgemein')}`,
     submitLabel: 'Anlegen',
     actions: {
-      change(el, f) { if (el.name === 'name') f.elements.emoji.placeholder = merkEmoji({ name: el.value }); },
+      change(el, f) {
+        if (el.name === 'theme') picked = true;
+        if (el.name === 'name' && !picked) f.querySelector(`input[name="theme"][value="${guessTheme(el.value).key}"]`).checked = true;
+      },
     },
     onSubmit(data) {
       const name = String(data.get('name')).trim();
       if (!name) return false;
+      const scope = data.get('scope') === 'personal' ? 'personal' : 'shared';
       const id = uid();
-      const emoji = cleanEmoji(data.get('emoji'));
+      const theme = THEMES.some((t) => t.key === data.get('theme')) ? String(data.get('theme')) : guessTheme(name).key;
       setOpen({ scope, id });
       SCOPES[scope].change((d) => {
         const max = Math.max(-1, ...d.lists.map((l) => (Number.isFinite(l.order) ? l.order : -1)));
-        d.lists.push({ id, name: name.slice(0, 60), kind: 'merk', createdAt: Date.now(), ...(emoji ? { emoji } : {}), ...(max >= 0 ? { order: max + 1 } : {}) });
+        d.lists.push({ id, name: name.slice(0, 60), kind: 'merk', theme, createdAt: Date.now(), ...(max >= 0 ? { order: max + 1 } : {}) });
       });
       window.scrollTo(0, 0);
       setTimeout(() => document.getElementById('merk-input')?.focus());
     },
+  });
+  // Name tippen → Bild gleich mitwählen (input feuert bei jedem Buchstaben, change erst beim Verlassen)
+  form.elements.name.addEventListener('input', () => {
+    if (!picked) form.querySelector(`input[name="theme"][value="${guessTheme(form.elements.name.value).key}"]`).checked = true;
   });
   form.elements.name.focus();
 }
@@ -184,7 +220,7 @@ function editList(cur) {
       <label class="field"><span>Name</span>
         <input class="input" name="name" value="${esc(list.name)}" required maxlength="60" autocomplete="off">
       </label>
-      ${emojiField(list.emoji, merkEmoji({ name: list.name }))}
+      ${themePicker(merkTheme(list).key)}
       <div class="field"><span>Art</span>
         <div class="seg seg-wide" role="radiogroup" aria-label="Listenart">
           <label class="seg-btn"><input type="radio" name="kind" value="merk" checked>📌 Merkliste</label>
@@ -198,13 +234,14 @@ function editList(cur) {
     onSubmit(data) {
       const name = String(data.get('name')).trim();
       if (!name) return false;
-      const emoji = cleanEmoji(data.get('emoji'));
+      const theme = THEMES.some((t) => t.key === data.get('theme')) ? String(data.get('theme')) : '';
       const todo = data.get('kind') === 'todo';
       cur.change((d) => {
         const l = d.lists.find((x) => x.id === list.id);
         if (!l) return;
         l.name = name.slice(0, 60);
-        if (emoji) l.emoji = emoji; else delete l.emoji;
+        delete l.emoji;
+        if (theme) l.theme = theme;
         if (todo) toTodo(d, list.id);
       });
       if (todo) {
@@ -352,7 +389,7 @@ export default {
       refresh();
       window.scrollTo(0, 0);
     },
-    merkNew(el) { newMerk(el.dataset.scope); },
+    merkNew() { newMerk(); },
     merkEditList() { const cur = current(); if (cur) editList(cur); },
     merkEdit(el) { const cur = current(); if (cur) editItem(cur, el.dataset.id); },
     merkUsed(el) { const cur = current(); if (cur) setUsed(cur, el.dataset.id); },

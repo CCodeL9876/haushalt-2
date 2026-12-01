@@ -7,14 +7,26 @@ import { fmtShort } from './dates.js';
 
 export const isMerk = (list) => list?.kind === 'merk';
 
-// Symbol zur Liste: selbst gewählt, sonst am Namen erraten
-const GUESS = [
-  [/geschenk|wunsch|gift/i, '🎁'], [/film|serie|kino|netflix/i, '🎬'], [/buch|bücher|lesen/i, '📚'],
-  [/restaurant|beiz|essen gehen|lokal/i, '🍝'], [/rezept|kochen|backen/i, '🍲'], [/reise|ferien|ausflug|wander/i, '🧭'],
-  [/wein|bier|drink/i, '🍷'], [/musik|song|playlist|konzert/i, '🎵'], [/garten|pflanz/i, '🌱'],
-  [/mass|maß|nummer|grösse|code|passw/i, '📏'], [/idee/i, '💡'], [/spiel|game/i, '🎲'], [/kind|baby/i, '🧸'],
+// Bild zur Liste: feste Themen (assets/merk/<key>.svg). Selbst gewählt (list.theme), sonst am Namen erraten,
+// sonst «Allgemein». Die Bilder lassen sich später durch gerenderte ersetzen (gleicher Name, nur die Endung in merkImg).
+export const THEMES = [
+  { key: 'geschenke', label: 'Geschenke', emoji: '🎁', re: /geschenk|wunsch|gift|göttikind|geburi/i },
+  { key: 'filme', label: 'Filme & Serien', emoji: '🎬', re: /film|serie|kino|netflix/i },
+  { key: 'buecher', label: 'Bücher', emoji: '📚', re: /buch|bücher|lesen|roman/i },
+  { key: 'restaurants', label: 'Restaurants', emoji: '🍝', re: /restaurant|beiz|essen gehen|lokal|bar\b|café|cafe/i },
+  { key: 'rezepte', label: 'Rezepte', emoji: '🍲', re: /rezept|kochen|backen|menü/i },
+  { key: 'reisen', label: 'Reisen & Ausflüge', emoji: '🧭', re: /reise|ferien|ausflug|wander|städte|trip/i },
+  { key: 'masse', label: 'Masse & Nummern', emoji: '📏', re: /mass|maß|nummer|grösse|code|typ|ersatzteil/i },
+  { key: 'weine', label: 'Weine & Drinks', emoji: '🍷', re: /wein|bier|drink|cocktail|whisky/i },
+  { key: 'musik', label: 'Musik', emoji: '🎵', re: /musik|song|playlist|konzert|album|podcast/i },
+  { key: 'garten', label: 'Garten & Pflanzen', emoji: '🌱', re: /garten|pflanz|balkon|blume/i },
+  { key: 'ideen', label: 'Ideen', emoji: '💡', re: /idee|projekt|irgendwann/i },
+  { key: 'allgemein', label: 'Allgemein', emoji: '📌' },
 ];
-export const merkEmoji = (list) => list?.emoji || GUESS.find(([re]) => re.test(list?.name || ''))?.[1] || '📌';
+export const guessTheme = (name) => THEMES.find((t) => t.re?.test(name || '')) || THEMES.at(-1);
+export const merkTheme = (list) => THEMES.find((t) => t.key === list?.theme) || guessTheme(list?.name);
+export const merkImg = (list) => `assets/merk/${merkTheme(list).key}.svg`;
+export const merkEmoji = (list) => list?.emoji || merkTheme(list).emoji;
 
 // Felder, die nur ToDos haben
 const TODO_ONLY = ['due', 'time', 'repeat', 'pinned', 'remind', 'alarm', 'order', 'assignee'];
@@ -40,6 +52,7 @@ export function toTodo(d, listId) {
   if (!list || !isMerk(list)) return;
   delete list.kind;
   delete list.emoji;
+  delete list.theme;
   for (const t of d.todos) {
     if (t.listId !== listId) continue;
     if (t.usedAt) {

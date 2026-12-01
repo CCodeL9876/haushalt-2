@@ -10,7 +10,7 @@ import { loadMystrom, mystrom, mystromAvailable, mystromDevice, setMystrom } fro
 import { fridgeMatch, pickMenus } from '../js/menuroll.js';
 import { donutSvg } from '../js/donut.js';
 import { describe, nowSummary, periodsFor, rainHint } from '../js/weather.js';
-import { looksLikeMerk, merkEmoji, toMerk, toTodo } from '../js/merk.js';
+import { looksLikeMerk, merkEmoji, merkImg, toMerk, toTodo } from '../js/merk.js';
 import { addMonths, billInMonth, curMonth, monthSums, setPaidBy, untilSums, updatePlan, useShared } from '../js/planung.js';
 
 const results = [];
@@ -274,6 +274,7 @@ function testMerk() {
   eq('Vorschlag: mit Datum nicht', looksLikeMerk({ id: 'k', name: 'Filme' }, [...todos, { id: '4', listId: 'k', done: false, due: '2026-12-05' }], now), false);
   eq('Vorschlag: «Bleibt ToDo» blendet aus', looksLikeMerk({ id: 'k', name: 'Filme', keepTodo: true }, todos, now), false);
   eq('Vorschlag: kürzlich abgehakt nicht', looksLikeMerk({ id: 'k', name: 'Filme' }, [...todos, { id: '5', listId: 'k', done: true, doneAt: now - 86400000 }], now), false);
+  eq('Bild am Namen erraten, gewähltes gewinnt', [merkImg({ name: 'Weinkeller' }), merkImg({ name: 'Sonstiges' }), merkImg({ name: 'Filme', theme: 'musik' })], ['assets/merk/weine.svg', 'assets/merk/allgemein.svg', 'assets/merk/musik.svg']);
   eq('Symbol am Namen erraten', [merkEmoji({ name: 'Geschenkideen' }), merkEmoji({ name: 'Irgendwas' }), merkEmoji({ name: 'X', emoji: '🐱' })], ['🎁', '📌', '🐱']);
 }
 

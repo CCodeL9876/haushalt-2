@@ -1824,22 +1824,47 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .me-settings { margin-bottom: 4px; }
 
 /* ---------- Merken: Merklisten als Sammelkarten (js/views/merken.js) ---------- */
-.merk-shelf { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.merk-card { min-width: 0; --tile-bg: var(--tile-1-bg); }
-.merk-card:nth-child(3n+2) { --tile-bg: var(--tile-3-bg); }
-.merk-card:nth-child(3n+3) { --tile-bg: var(--tile-2-bg); }
-.merk-card > button {
-  display: grid; align-content: start; gap: 4px; width: 100%; height: 100%; min-height: 104px; padding: 12px 14px;
-  border: 0; border-radius: var(--radius); background: var(--tile-bg); color: var(--tile-text); text-align: left; font: inherit;
+/* Übersicht: Karussell grosser Bildkarten, darunter Punkte und alle Listen als Chips (Bilder: assets/merk/) */
+.mk-car {
+  list-style: none; display: flex; gap: 10px; margin: 0 -16px; padding: 2px 16px 4px; overflow-x: auto;
+  scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; overscroll-behavior-x: contain;
 }
-.merk-card > button:active { filter: brightness(0.96); }
-.merk-emoji { font-size: 24px; line-height: 1.1; }
-.merk-card strong { font-size: var(--fs-lg); font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.merk-card small { font-size: var(--fs-xs); font-weight: 600; opacity: 0.72; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.merk-card.merk-add > button {
-  place-content: center; justify-items: center; background: transparent; color: var(--muted);
-  border: 2px dashed var(--line); font-size: var(--fs-sm); font-weight: 750; display: flex; align-items: center; justify-content: center; gap: 6px;
+.mk-car::-webkit-scrollbar { display: none; }
+.mk-slide { flex: none; width: min(82%, 340px); scroll-snap-align: start; }
+.mk-slide > button {
+  display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; border: 0; border-radius: var(--radius-lg);
+  overflow: hidden; background: var(--card); color: var(--text); text-align: left; font: inherit;
 }
+.mk-slide > button:active { filter: brightness(0.97); }
+.mk-pic { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--chip); }
+.mk-in { display: grid; gap: 8px; padding: 12px 14px 14px; }
+.mk-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mk-hd strong { min-width: 0; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-hd small { flex: none; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
+.mk-peek { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.mk-peek li { padding: 7px 10px; border-radius: 12px; background: var(--bg); font-size: var(--fs-sm); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-empty { font-size: var(--fs-sm); color: var(--muted); }
+.mk-new > button { justify-content: center; align-items: center; gap: 6px; min-height: 240px; padding: 20px; background: transparent; border: 2px dashed var(--line); color: var(--muted); text-align: center; }
+.mk-new b { font-size: var(--fs-lg); color: var(--text); }
+.mk-new small { font-size: var(--fs-xs); }
+.mk-dots { display: flex; justify-content: center; gap: 5px; margin: 10px 0 4px; }
+.mk-dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--line); transition: width .2s, background .2s; }
+.mk-dots i.on { width: 18px; background: var(--text); }
+.mk-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.mk-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 3px 10px 3px 3px; border: 0; border-radius: 12px;
+  background: var(--card); color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 750;
+}
+.mk-chip img { width: 30px; height: 30px; border-radius: 9px; object-fit: cover; }
+.mk-chip small { font-size: var(--fs-2xs); font-weight: 800; color: var(--muted); }
+.mk-head-pic { width: 26px; height: 26px; border-radius: 8px; object-fit: cover; vertical-align: -6px; margin-right: 6px; }
+.mk-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mk-theme { position: relative; display: grid; gap: 4px; padding: 4px; border-radius: 14px; border: 2px solid transparent; cursor: pointer; text-align: center; }
+.mk-theme input { position: absolute; opacity: 0; pointer-events: none; }
+.mk-theme img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; }
+.mk-theme span { font-size: var(--fs-2xs); font-weight: 700; line-height: 1.2; }
+.mk-theme:has(input:checked) { border-color: var(--text); background: var(--chip); }
+.mk-theme:has(input:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
 .merk-items { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
 .merk-item { background: var(--card); border-radius: 20px; padding: 4px 4px 10px; }
 .merk-main { display: block; width: 100%; padding: 8px 10px 4px; border: 0; background: none; color: var(--text); text-align: left; font: inherit; }
@@ -1862,7 +1887,6 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .merk-suggest-row > span { flex: 1 1 120px; min-width: 0; }
 .merk-suggest-row b { display: block; }
 .merk-suggest-row small { font-size: var(--fs-xs); opacity: 0.75; }
-.merk-emoji-input { max-width: 120px; font-size: 20px; }
 
 /* ---------- ToDo als Pinnwand: Zettel in zwei Spalten (js/views/todo.js board/noteHtml) ---------- */
 .pin-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; margin: 4px 0 16px; }
