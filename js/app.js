@@ -14,6 +14,7 @@
 import { pull, session, setSyncErrorHandler, subscribe } from './store.js';
 import { icon, toast } from './ui.js';
 import { boot, currentMember, ensureMe } from './login.js';
+import { playIntro } from './intro.js';
 import { refreshPush } from './push.js';
 import { refreshCalendars } from './calendars.js';
 import { refreshReminder } from './reminder.js';
@@ -161,6 +162,7 @@ setSyncErrorHandler((err) => {
 // Erst Anmeldung (Link, Code, „Wer bist du?“), dann die App
 boot(() => {
   route();
+  playIntro(); // Auftakt (einmal pro Tag), sobald «Heute» darunter steht
   cleanup(); // Erledigtes und Abgerechnetes nach der Frist löschen (js/cleanup.js)
   setupSwipe(root);
   setupSlide(root);

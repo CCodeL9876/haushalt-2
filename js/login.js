@@ -10,6 +10,7 @@ import { cachedName, hasCache, MEMBER_COLORS, session, startLocal, startShared, 
 import { keyFromText, loadSession, logout, myMemberId, saveSession, setMyMemberId, takeKeyFromUrl } from './session.js';
 import { AVATARS, avatar, avatarFile, avatarSrc, closeSheet, esc, icon, initials, openSheet, safeColor, toast } from './ui.js';
 import { disablePush, refreshPush } from './push.js';
+import { endIntro } from './intro.js';
 
 const gate = document.getElementById('gate');
 const appParts = ['.topbar', '#view', '#tabbar'].map((sel) => document.querySelector(sel));
@@ -82,6 +83,7 @@ export function ensureMe() {
 const appIconSrc = () => document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href') || 'assets/icon-huesli-180.png';
 
 function showGate(html) {
+  endIntro(); // Anmeldung zuerst: kein Auftakt darüber
   gate.innerHTML = `<div class="gate-inner">
       <img class="gate-logo" src="${appIconSrc()}" alt="" width="80" height="80">
       ${html}
