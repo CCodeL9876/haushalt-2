@@ -2,8 +2,8 @@
    Farben nur über die Variablen in :root, damit der dunkle Modus und spätere Stile einfach bleiben. */
 
 /* ---------- Farbschema «Zitrone & Tanne» ----------
-   Hell: zitronengelber Grund, cremefarbene Flächen, Tannengrün für Schrift und die wichtigsten Flächen, Flieder als
-   zweite Farbe, Leuchtgrün nur für «an», Hinzufügen und Erledigt. Dunkel: dieselbe Welt umgekehrt – tannengrüner Grund,
+   Hell: zitronengelber Grund, cremefarbene Flächen, Tannengrün für Schrift und die wichtigsten Flächen; als Nebenfarben
+   Koralle (Hinzufügen, Erledigt, «an», jede zweite Kachel) und Himmelblau als ruhiger Gegenpol (Mix M1, 2026-12). Dunkel: dieselbe Welt umgekehrt – tannengrüner Grund,
    Zitronengelb als hervorgehobene Fläche. Kontraste geprüft: Schrift ≥ 4.5:1 auf Grund und Flächen. */
 :root {
   --bg: #F5E98A;             /* Zitrone */
@@ -13,10 +13,10 @@
   --text: #0F3D35;           /* Tanne */
   --text-soft: #2D5A50;
   --muted: #4F6B60;
-  --accent: #46D36B;         /* Leuchtgrün: Hinzufügen, Speichern, erledigt, «an» */
-  --accent-hover: #3BC25F;
-  --accent-tint: #D9F5DF;
-  --accent-text: #1B6E4B;    /* dunkles Grün: als Schrift lesbar */
+  --accent: #F07A5E;         /* Koralle: Hinzufügen, Speichern, erledigt, «an» */
+  --accent-hover: #E5684B;
+  --accent-tint: #FCE1D9;
+  --accent-text: #A63D26;    /* dunkle Koralle: als Schrift lesbar */
   --on-accent: #0F3D35;
   --plus: #1B6E4B;
   --minus: #B23A2A;
@@ -24,41 +24,41 @@
   --bar-track: #EDE2A6;
   --tab-active: #0F3D35;
   --check-border: #0F3D35;
-  --suggest-bg: #CDBDF6;     /* Flieder */
+  --suggest-bg: #CFE0F2;     /* Himmelblau */
   --suggest-text: #0F3D35;
   --suggest-icon: #0F3D35;
   --seg-bg: #EADD7F;
   --seg-active-bg: #0F3D35;
   --seg-active-text: #FFFDF0;
   --section-text: #0F3D35;
-  --section-dot: #46D36B;
+  --section-dot: #F07A5E;
   --today-ring: #0F3D35;
   --today-pill-bg: #0F3D35;
   --today-pill-text: #FFFDF0;
-  --mittag-bg: #EFE8FC;
-  --mittag-label-bg: #CDBDF6;
+  --mittag-bg: #E6EFF9;
+  --mittag-label-bg: #CFE0F2;
   --mittag-label-text: #0F3D35;
-  --abend-bg: #E2F3E4;
+  --abend-bg: #FCE6DF;
   --abend-label-bg: #0F3D35;
   --abend-label-text: #FFFDF0;
   --week-btn-bg: #0F3D35;
   --week-btn-text: #FFFDF0;
-  --idea-1: #46D36B;
-  --idea-2: #CDBDF6;
+  --idea-1: #F07A5E;
+  --idea-2: #CFE0F2;
   --idea-3: #0F3D35;
   --idea-4: #E8C547;
   --tag-1-bg: #F5E98A;
-  --tag-2-bg: #CDBDF6;
-  --tag-3-bg: #D9F5DF;
+  --tag-2-bg: #CFE0F2;
+  --tag-3-bg: #F9D2C6;
   --tag-4-bg: #EDE2A6;
   --tag-text: #0F3D35;
   --tag-4-text: #0F3D35;
-  --tile-1-bg: #CDBDF6;      /* Kacheln, reihum: Flieder, Creme, Minze */
-  --tile-1-badge: #B6A2EE;
+  --tile-1-bg: #F9D2C6;      /* Kacheln, reihum: Koralle hell, Creme, Himmelblau */
+  --tile-1-badge: #F07A5E;
   --tile-2-bg: #FFFDF0;
   --tile-2-badge: #F5E98A;
-  --tile-3-bg: #D9F5DF;
-  --tile-3-badge: #46D36B;
+  --tile-3-bg: #CFE0F2;
+  --tile-3-badge: #7FA8DA;
   --tile-text: #0F3D35;
   --tile-badge-text: #0F3D35;
   --stat-bar: #0F3D35;
@@ -76,11 +76,11 @@
   /* Tannengrüne Fläche für Tab-Leiste und die wichtigste Kachel */
   --hero: #0F3D35;
   --on-hero: #FFFDF0;
-  --go: #46D36B;             /* «Einkaufsmodus starten»: Leuchtgrün */
+  --go: #F07A5E;             /* «Einkaufsmodus starten»: Koralle */
   --on-go: #0F3D35;
   --dock: #0F3D35;           /* Tab-Leiste */
   --tab-text: #C9D8CF;
-  --tab-on-bg: #46D36B;      /* aktiver Bereich in der Tab-Leiste */
+  --tab-on-bg: #F07A5E;      /* aktiver Bereich in der Tab-Leiste */
   --tab-on-text: #0F3D35;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -92,48 +92,48 @@
   :root:not([data-theme="light"]) {
     --bg: #0B2B25; --card: #123D35; --chip: #1A4A40; --line: #22544A;
     --text: #FFFDF0; --text-soft: #E3E6C8; --muted: #A9BCA8;
-    --accent: #46D36B; --accent-hover: #5BDD7C; --accent-tint: #17452F; --accent-text: #F5E98A; --on-accent: #0B2B25;
+    --accent: #F07A5E; --accent-hover: #F48F77; --accent-tint: #4A2A22; --accent-text: #F5E98A; --on-accent: #0B2B25;
     --plus: #7EE59A; --minus: #FF9C8A; --bar: #F5E98A; --bar-track: #1A4A40;
     --tab-active: #F5E98A; --check-border: #A9BCA8;
-    --suggest-bg: #3A3466; --suggest-text: #E6DDFF; --suggest-icon: #CDBDF6;
+    --suggest-bg: #22395A; --suggest-text: #E3ECFB; --suggest-icon: #8FB3E6;
     --seg-bg: #123D35; --seg-active-bg: #F5E98A; --seg-active-text: #0B2B25;
-    --section-text: #F5E98A; --section-dot: #46D36B;
+    --section-text: #F5E98A; --section-dot: #F07A5E;
     --today-ring: #F5E98A; --today-pill-bg: #F5E98A; --today-pill-text: #0B2B25;
-    --mittag-bg: #2A2950; --mittag-label-bg: #CDBDF6; --mittag-label-text: #0B2B25;
-    --abend-bg: #15463A; --abend-label-bg: #46D36B; --abend-label-text: #0B2B25;
+    --mittag-bg: #1E3048; --mittag-label-bg: #8FB3E6; --mittag-label-text: #0B2B25;
+    --abend-bg: #3E2620; --abend-label-bg: #F07A5E; --abend-label-text: #0B2B25;
     --week-btn-bg: #F5E98A; --week-btn-text: #0B2B25;
-    --idea-1: #F5E98A; --idea-2: #CDBDF6; --idea-3: #46D36B; --idea-4: #6E8F80;
-    --tag-1-bg: #F5E98A; --tag-2-bg: #CDBDF6; --tag-3-bg: #46D36B; --tag-4-bg: #1A4A40;
+    --idea-1: #F5E98A; --idea-2: #8FB3E6; --idea-3: #F07A5E; --idea-4: #6E8F80;
+    --tag-1-bg: #F5E98A; --tag-2-bg: #8FB3E6; --tag-3-bg: #F07A5E; --tag-4-bg: #1A4A40;
     --tag-text: #0B2B25; --tag-4-text: #FFFDF0;
-    --tile-1-bg: #2A2950; --tile-1-badge: #CDBDF6; --tile-2-bg: #123D35; --tile-2-badge: #F5E98A; --tile-3-bg: #15463A; --tile-3-badge: #46D36B; --tile-text: #FFFDF0; --tile-badge-text: #0B2B25; --stat-bar: #F5E98A;
+    --tile-1-bg: #4A2A24; --tile-1-badge: #F07A5E; --tile-2-bg: #123D35; --tile-2-badge: #F5E98A; --tile-3-bg: #1E3550; --tile-3-badge: #8FB3E6; --tile-text: #FFFDF0; --tile-badge-text: #0B2B25; --stat-bar: #F5E98A;
     --shadow: none;
     --shadow-lg: 0 -10px 40px rgba(0, 0, 0, 0.5);
-    --hero: #F5E98A; --on-hero: #0B2B25; --go: #46D36B; --on-go: #0B2B25;
-    --dock: #06201B; --tab-text: #A9BCA8; --tab-on-bg: #46D36B; --tab-on-text: #0B2B25;
+    --hero: #F5E98A; --on-hero: #0B2B25; --go: #F07A5E; --on-go: #0B2B25;
+    --dock: #06201B; --tab-text: #A9BCA8; --tab-on-bg: #F07A5E; --tab-on-text: #0B2B25;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0B2B25; --card: #123D35; --chip: #1A4A40; --line: #22544A;
   --text: #FFFDF0; --text-soft: #E3E6C8; --muted: #A9BCA8;
-  --accent: #46D36B; --accent-hover: #5BDD7C; --accent-tint: #17452F; --accent-text: #F5E98A; --on-accent: #0B2B25;
+  --accent: #F07A5E; --accent-hover: #F48F77; --accent-tint: #4A2A22; --accent-text: #F5E98A; --on-accent: #0B2B25;
   --plus: #7EE59A; --minus: #FF9C8A; --bar: #F5E98A; --bar-track: #1A4A40;
   --tab-active: #F5E98A; --check-border: #A9BCA8;
-  --suggest-bg: #3A3466; --suggest-text: #E6DDFF; --suggest-icon: #CDBDF6;
+  --suggest-bg: #22395A; --suggest-text: #E3ECFB; --suggest-icon: #8FB3E6;
   --seg-bg: #123D35; --seg-active-bg: #F5E98A; --seg-active-text: #0B2B25;
-  --section-text: #F5E98A; --section-dot: #46D36B;
+  --section-text: #F5E98A; --section-dot: #F07A5E;
   --today-ring: #F5E98A; --today-pill-bg: #F5E98A; --today-pill-text: #0B2B25;
-  --mittag-bg: #2A2950; --mittag-label-bg: #CDBDF6; --mittag-label-text: #0B2B25;
-  --abend-bg: #15463A; --abend-label-bg: #46D36B; --abend-label-text: #0B2B25;
+  --mittag-bg: #1E3048; --mittag-label-bg: #8FB3E6; --mittag-label-text: #0B2B25;
+  --abend-bg: #3E2620; --abend-label-bg: #F07A5E; --abend-label-text: #0B2B25;
   --week-btn-bg: #F5E98A; --week-btn-text: #0B2B25;
-  --idea-1: #F5E98A; --idea-2: #CDBDF6; --idea-3: #46D36B; --idea-4: #6E8F80;
-  --tag-1-bg: #F5E98A; --tag-2-bg: #CDBDF6; --tag-3-bg: #46D36B; --tag-4-bg: #1A4A40;
+  --idea-1: #F5E98A; --idea-2: #8FB3E6; --idea-3: #F07A5E; --idea-4: #6E8F80;
+  --tag-1-bg: #F5E98A; --tag-2-bg: #8FB3E6; --tag-3-bg: #F07A5E; --tag-4-bg: #1A4A40;
   --tag-text: #0B2B25; --tag-4-text: #FFFDF0;
-  --tile-1-bg: #2A2950; --tile-1-badge: #CDBDF6; --tile-2-bg: #123D35; --tile-2-badge: #F5E98A; --tile-3-bg: #15463A; --tile-3-badge: #46D36B; --tile-text: #FFFDF0; --tile-badge-text: #0B2B25; --stat-bar: #F5E98A;
+  --tile-1-bg: #4A2A24; --tile-1-badge: #F07A5E; --tile-2-bg: #123D35; --tile-2-badge: #F5E98A; --tile-3-bg: #1E3550; --tile-3-badge: #8FB3E6; --tile-text: #FFFDF0; --tile-badge-text: #0B2B25; --stat-bar: #F5E98A;
   --shadow: none;
   --shadow-lg: 0 -10px 40px rgba(0, 0, 0, 0.5);
-  --hero: #F5E98A; --on-hero: #0B2B25; --go: #46D36B; --on-go: #0B2B25;
-  --dock: #06201B; --tab-text: #A9BCA8; --tab-on-bg: #46D36B; --tab-on-text: #0B2B25;
+  --hero: #F5E98A; --on-hero: #0B2B25; --go: #F07A5E; --on-go: #0B2B25;
+  --dock: #06201B; --tab-text: #A9BCA8; --tab-on-bg: #F07A5E; --tab-on-text: #0B2B25;
   color-scheme: dark;
 }
 
@@ -493,7 +493,7 @@ label.seg-btn:has(input:focus-visible), .tpl-tile:has(input:focus-visible) { out
 .list-tile { min-width: 0; --tile-bg: var(--tile-1-bg); --tile-badge: var(--tile-1-badge); }
 .list-tile:nth-child(3n+2) { --tile-bg: var(--tile-2-bg); --tile-badge: var(--tile-2-badge); }
 .list-tile:nth-child(3n+3) { --tile-bg: var(--tile-3-bg); --tile-badge: var(--tile-3-badge); }
-/* Persönliche Listen mit anderer Farbfolge (Lila, Lavendel, Oliv), damit sie sich von den geteilten abheben */
+/* Persönliche Listen mit anderer Farbfolge, damit sie sich von den geteilten abheben */
 .list-tiles-personal .list-tile { --tile-bg: var(--tile-3-bg); --tile-badge: var(--tile-3-badge); }
 .list-tiles-personal .list-tile:nth-child(3n+2) { --tile-bg: var(--tile-1-bg); --tile-badge: var(--tile-1-badge); }
 .list-tiles-personal .list-tile:nth-child(3n+3) { --tile-bg: var(--tile-2-bg); --tile-badge: var(--tile-2-badge); }
@@ -1428,7 +1428,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
    seitwärts mitbewegen kann (--wave-x, gesetzt in js/app.js) */
 .heute-greet::after {
   content: ''; display: block; height: 22px; margin: 6px -18px 8px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 22'%3E%3Cpath d='M-1 11.4 C25 0 50 0 75 11 C100 22 125 22 151 10.6' fill='none' stroke='%2346D36B' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 150px 22px repeat-x;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 22'%3E%3Cpath d='M-1 11.4 C25 0 50 0 75 11 C100 22 125 22 151 10.6' fill='none' stroke='%23F07A5E' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 150px 22px repeat-x;
   background-position-x: var(--wave-x, 0px);
 }
 /* Die grosse Karte: Tanne (dunkel: Zitrone), Titel fett */
@@ -1710,7 +1710,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 
 /* ---------- Wetter auf Heute (js/weather.js) ----------
    Neben dem Datum ein kleiner Knopf mit Temperatur jetzt und Spanne des Tages, unter dem Gruss eine Zeile mit dem
-   Hinweis zu Regen/Schnee (bei Nässe in Flieder, damit er auffällt). Antippen öffnet die Stunden. */
+   Hinweis zu Regen/Schnee (bei Nässe hervorgehoben, damit er auffällt). Antippen öffnet die Stunden. */
 :root {
   --wx-sun: #F2C94C;
   --wx-cloud: color-mix(in srgb, var(--text) 30%, var(--card));

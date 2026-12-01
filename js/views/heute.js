@@ -669,7 +669,7 @@ export default {
     const heroes = all.filter((c) => c.hero);
     const next = all.filter((c) => !c.hero).slice(0, 3);
     const items = [...heroes, ...next];
-    // «Heute zu tun» immer minzgrün (tile-3), «Morgen» creme; die übrigen Kacheln reihum lila/creme (tile-auto → tile-1/2)
+    // «Heute zu tun» immer himmelblau (tile-3), «Morgen» creme; die übrigen Kacheln reihum koralle/creme (tile-auto → tile-1/2)
     // Kachelfarben reihum (tile-auto → tile-1/2) in der Reihenfolge, in der die Kacheln heute erscheinen – so
     // haben zwei Kacheln nacheinander nie dieselbe Farbe, auch wenn einzelne fehlen
     let n = 0;
