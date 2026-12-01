@@ -13,7 +13,7 @@ import { allCalendars, calendarsAvailable, homeHidden, openCalendars, setHomeHid
 import { addons, openTemplates, templates } from '../packliste.js';
 import { wipePlan } from '../planung.js';
 import { avatar, closeSheet, esc, icon, openSheet, toast } from '../ui.js';
-import { replayIntro } from '../intro.js';
+import { INTRO_MODES, introMode, replayIntro, setIntroMode } from '../intro.js';
 import { todayKey } from '../dates.js';
 import { addMember, currentMember } from '../login.js';
 import { currentSubscription, disablePush, enablePush, isIos, isStandalone, permission, pushConfigured, pushSupported, testPush } from '../push.js';
@@ -123,7 +123,7 @@ function mainPage() {
       <div class="set-row set-row-seg"><span class="set-ic">${icon('bulb', 'icon-sm')}</span>
         <div class="seg seg-wide theme-seg" role="group" aria-label="Hell oder dunkel">${themeHtml()}</div></div>
       ${row('home', 'App-Symbol', 'page', esc(label(APP_ICONS, currentIcon())), ' data-page="symbol"')}
-      ${row('star', 'Auftakt ansehen', 'intro', 'einmal pro Tag')}
+      ${row('star', 'Auftakt beim Öffnen', 'page', esc(label(INTRO_MODES, introMode())), ' data-page="auftakt"')}
       ${row('sparkles', 'Beim Abhaken', 'page', esc(celebrateMode() === 'off' ? 'aus' : `${label(STYLES, celebrateStyle())}${celebrateMode() === 'all' ? ` · ${label(SOUNDS, celebrateSound())}` : ''}`), ' data-page="abhaken"')}`,
     `<span class="theme-hint">${currentTheme() === 'auto' ? 'Auto folgt der Einstellung des iPhones.' : 'Gilt immer, unabhängig vom iPhone.'}</span>`),
     group(`Startseite ${ONLY_HERE}`, [
@@ -185,6 +185,12 @@ const SUB = {
         <button type="button" class="chip sound-chip" data-sheet-action="celebrateSound" data-id="${id}" aria-pressed="${id === celebrateSound()}">${l}</button>`).join('')}</div>
     </div>
     <p class="set-foot">Antippen spielt Effekt und Ton vor. Am iPhone bleibt der Ton stumm, solange der Stummschalter an ist.</p>`],
+  auftakt: () => ['Auftakt beim Öffnen', `${back}
+    <p class="set-text">Das Hüsli leuchtet auf und steigt weg, darunter erscheint «Heute». Rund eine Sekunde, Antippen überspringt.</p>
+    <div class="seg seg-wide intro-seg" role="group" aria-label="Wie oft">${INTRO_MODES.map(([id, l]) => `
+      <button type="button" class="seg-btn" data-sheet-action="introMode" data-id="${id}" aria-pressed="${id === introMode()}">${l}</button>`).join('')}</div>
+    <button type="button" class="btn btn-block" data-sheet-action="intro">${icon('star', 'icon-sm')} Jetzt ansehen</button>
+    <p class="set-foot">Gilt für dieses iPhone. Holst du die App nach mehr als 5 Minuten aus dem Hintergrund, zählt das auch als Öffnen. Bei «Bewegung reduzieren» (iPhone-Bedienungshilfen) läuft er nicht von selbst.</p>`],
   laden: () => ['Reihenfolge im Laden', `${back}
     <p class="set-text">So ist die Einkaufsliste bei «Nach Laden» sortiert. Abteilungen nach oben oder unten schieben, passend zu eurem Laden.</p>
     <ul class="list aisle-order">${aisleListHtml()}</ul>
@@ -207,6 +213,10 @@ export function openSettings(page = 'main') {
     actions: {
       page(btn) { openSettings(btn.dataset.page); },
       intro() { closeSheet(); setTimeout(replayIntro, 250); },
+      introMode(btn) {
+        setIntroMode(btn.dataset.id);
+        for (const b of document.querySelectorAll('#sheet .intro-seg .seg-btn')) b.setAttribute('aria-pressed', String(b === btn));
+      },
       back() { openSettings(); },
       async pushOn(btn) {
         btn.disabled = true;

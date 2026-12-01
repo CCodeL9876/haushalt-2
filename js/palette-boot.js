@@ -32,12 +32,14 @@ function haushaltStatusBar() {
 }
 haushaltStatusBar();
 
-// Auftakt (js/intro.js): einmal pro Tag beim ersten Öffnen, nicht bei «Bewegung reduzieren». Hier schon vorbereitet,
-// damit das Hüsli von Anfang an über der App liegt (kein Aufblitzen der Seite davor).
+// Auftakt (js/intro.js): je nach Einstellung bei jedem Öffnen, einmal pro Tag (Standard) oder aus; nie automatisch bei
+// «Bewegung reduzieren». Hier schon vorbereitet, damit das Hüsli von Anfang an über der App liegt (kein Aufblitzen).
 try {
   var d = new Date();
   var day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && localStorage.getItem('haushalt.introDay') !== day) {
+  var mode = localStorage.getItem('haushalt.introMode') || 'daily';
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && mode !== 'off'
+    && (mode === 'always' || localStorage.getItem('haushalt.introDay') !== day)) {
     document.documentElement.setAttribute('data-intro', 'wait'); // gemerkt wird erst, wenn er läuft (js/intro.js)
   }
 } catch (e) { /* privates Fenster: kein Auftakt */ }
