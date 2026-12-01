@@ -261,7 +261,7 @@ function todoTile() {
   const list = all.filter((x) => !timedToday(x));
   const today = todayKey();
   const shown = list.slice(0, MAX_TODOS);
-  return `<div class="tile tile-auto wide">
+  return `<div class="tile tile-3 wide tile-todo-today">
     <h3>Heute zu tun${list.length ? ` · ${list.length}` : ''}</h3>
     ${list.length ? `<ul class="tile-todos">${shown.map(({ scope, t }) => `
       <li>
@@ -601,7 +601,7 @@ function tomorrowTile() {
     const wet = wx.parts.find((p) => p.wet);
     wxHtml = `<button type="button" class="tm-wx ${wet ? 'is-wet' : ''}" data-action="wxOpen" aria-label="Wetter morgen: ${min} bis ${max} Grad, Regen ${prob} Prozent">${wxIcon(wet ? wet.kind : wx.parts[Math.min(1, wx.parts.length - 1)].kind)}<b>${min}–${max}°</b><span>${icon('umbrella', 'icon-xs')} ${prob} %</span></button>`;
   }
-  return `<div class="tile tile-auto wide tile-day tile-tomorrow">
+  return `<div class="tile tile-2 wide tile-day tile-tomorrow">
     <div class="tm-head"><h3>Morgen · ${esc(dayName(tmr))}</h3>${wxHtml}</div>
     ${chips.length ? `<div class="day-allday">${chips.join('')}</div>` : ''}
     ${rows.length ? `<ul class="day-list">${rows.map((r) => `<li><span class="day-time">${esc(r.at)}</span>${r.html}</li>`).join('')}</ul>` : ''}
@@ -659,7 +659,8 @@ export default {
     const heroes = all.filter((c) => c.hero);
     const next = all.filter((c) => !c.hero).slice(0, 3);
     const items = [...heroes, ...next];
-    // Kachelfarben reihum (tile-auto → tile-1/2/3) in der Reihenfolge, in der die Kacheln heute erscheinen – so
+    // «Heute zu tun» immer minzgrün (tile-3), «Morgen» creme; die übrigen Kacheln reihum lila/creme (tile-auto → tile-1/2)
+    // Kachelfarben reihum (tile-auto → tile-1/2) in der Reihenfolge, in der die Kacheln heute erscheinen – so
     // haben zwei Kacheln nacheinander nie dieselbe Farbe, auch wenn einzelne fehlen
     let n = 0;
     loadWeather(); // holt nur, wenn älter als 30 Minuten
@@ -683,7 +684,7 @@ export default {
         ${todoTile()}
         ${tomorrowTile()}
         ${items.some((c) => c.kind === 'fridge') ? '' : fridgeTile()}
-      </div>`.replace(/\btile-auto\b/g, () => `tile-${(n++ % 3) + 1}`);
+      </div>`.replace(/\btile-auto\b/g, () => `tile-${(n++ % 2) + 1}`);
   },
 
   actions: {
