@@ -5,7 +5,7 @@
 //    hochgeladen; was andere Geräte geändert haben, holt pull() regelmässig ab.
 //
 // Aufbau des Datensatzes:
-//   members   [{ id, name, color, createdAt }]
+//   members   [{ id, name, color, pic?, createdAt }]   pic = Profilbild assets/avatars/<pic>.jpg (js/ui.js AVATARS)
 //   shopping  [{ id, name, qty?, meals?, note, done, doneAt?, addedAt, star? }]   star: als wichtig markiert (steht zuoberst)
 //             qty: Menge („2×“, „500 g“), doneAt: wann abgehakt (nach 30 Tagen gelöscht, js/cleanup.js)
 //             meals?: [{ day, title }] Menüs im Wochenplan, für die der Artikel gebraucht wird (ausblenden bis …)

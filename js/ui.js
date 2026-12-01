@@ -114,8 +114,12 @@ export function initials(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   return (parts.length > 1 ? parts[0][0] + parts.at(-1)[0] : (parts[0] || '?')[0]).toUpperCase();
 }
-export const avatar = (member) =>
-  `<span class="avatar" style="background:${safeColor(member?.color)}" aria-hidden="true">${esc(initials(member?.name))}</span>`;
+// Profilbilder (assets/avatars/<id>.jpg), im Profil-Fenster wählbar (member.pic); ohne Bild die Initialen
+export const AVATARS = ['a1', 'a2'];
+export const avatarSrc = (member) => (AVATARS.includes(member?.pic) ? `assets/avatars/${member.pic}.jpg` : '');
+export const avatar = (member) => (avatarSrc(member)
+  ? `<span class="avatar avatar-pic" aria-hidden="true"><img src="${avatarSrc(member)}" alt=""></span>`
+  : `<span class="avatar" style="background:${safeColor(member?.color)}" aria-hidden="true">${esc(initials(member?.name))}</span>`);
 
 // ---------- Bottom-Sheet ----------
 // Ein <dialog> für alle Formulare. `body` ist fertiges HTML (Werte mit esc!).

@@ -8,7 +8,7 @@
 import { AccessError, Remote, sharingConfigured, validCodeChars } from './remote.js';
 import { cachedName, hasCache, MEMBER_COLORS, session, startLocal, startShared, state, uid, update } from './store.js';
 import { keyFromText, loadSession, logout, myMemberId, saveSession, setMyMemberId, takeKeyFromUrl } from './session.js';
-import { closeSheet, esc, icon, initials, openSheet, safeColor, toast } from './ui.js';
+import { AVATARS, avatar, avatarSrc, closeSheet, esc, icon, initials, openSheet, safeColor, toast } from './ui.js';
 import { disablePush, refreshPush } from './push.js';
 
 const gate = document.getElementById('gate');
@@ -147,7 +147,7 @@ function showCode(key, error = '', shake = false) {
 
 const memberButtons = (currentId) => state.members.map((m) => `
   <button type="button" class="who-btn" data-who="${esc(m.id)}" aria-pressed="${m.id === currentId}">
-    <span class="avatar" style="background:${safeColor(m.color)}" aria-hidden="true">${esc(initials(m.name))}</span>
+    ${avatar(m)}
     <span>${esc(m.name)}</span>
   </button>`).join('');
 
@@ -193,6 +193,12 @@ function chooseMe(id) {
   }
 }
 
+// Auswahl im Profil-Fenster: Initialen oder eines der Bilder
+const picOptions = (me) => [
+  `<button type="button" class="pic-opt" data-sheet-action="pic" data-pic="" aria-pressed="${!avatarSrc(me)}" aria-label="Initialen"><span class="avatar" style="background:${safeColor(me.color)}">${esc(initials(me.name))}</span></button>`,
+  ...AVATARS.map((id, n) => `<button type="button" class="pic-opt" data-sheet-action="pic" data-pic="${id}" aria-pressed="${me.pic === id}" aria-label="Bild ${n + 1}"><img src="assets/avatars/${id}.jpg" alt=""></button>`),
+].join('');
+
 // ---------- Initialen oben rechts ----------
 
 const meBtn = document.getElementById('btn-me');
@@ -206,8 +212,11 @@ function renderMe() {
   settingsBtn.hidden = !meBtn.hidden;
   if (meBtn.hidden) return;
   const me = currentMember();
-  meBtn.textContent = me ? initials(me.name) : '?';
-  meBtn.style.background = me ? safeColor(me.color) : '';
+  const pic = avatarSrc(me);
+  if (pic) meBtn.innerHTML = `<img src="${pic}" alt="">`;
+  else meBtn.textContent = me ? initials(me.name) : '?';
+  meBtn.classList.toggle('has-pic', !!pic);
+  meBtn.style.background = me && !pic ? safeColor(me.color) : '';
   meBtn.title = me ? `${me.name}${session.offline ? ' (offline)' : ''}: Profil und Einstellungen` : 'Wer bist du? Profil und Einstellungen';
   meBtn.setAttribute('aria-label', meBtn.title);
   meBtn.classList.toggle('is-offline', session.offline);
@@ -226,6 +235,7 @@ meBtn.addEventListener('click', () => {
     title: me ? me.name : 'Wer bist du?',
     body: `
       <button type="button" class="btn btn-block me-settings" data-sheet-action="settings">${icon('settings', 'icon-sm')} App-Einstellungen</button>
+      ${me ? `<div class="field"><span>Dein Profilbild</span><div class="pic-pick">${picOptions(me)}</div></div>` : ''}
       <p class="muted small">Haushalt „${esc(session.name)}“${session.offline ? ' · offline, Änderungen werden nachgeholt' : ''} · antippen zum Wechseln</p>
       <div class="who-list">${memberButtons(me?.id)}</div>
       <div class="add-row" style="margin-top:14px">
@@ -240,6 +250,14 @@ meBtn.addEventListener('click', () => {
     },
     actions: {
       settings() { closeSheet(); settingsBtn.click(); },
+      // Profilbild wählen: gilt für alle im Haushalt (Initialen in Listen, Zuweisungen, Abrechnung …)
+      pic(btn) {
+        const pic = btn.dataset.pic;
+        update((s) => { const m = s.members.find((x) => x.id === me.id); if (!m) return; if (pic) m.pic = pic; else delete m.pic; });
+        renderMe();
+        document.querySelector('#sheet .pic-pick').innerHTML = picOptions(currentMember());
+        document.querySelector('#sheet .who-list').innerHTML = memberButtons(me.id);
+      },
       add(_, form) { addAndChoose(form); },
       async logout() {
         if (!confirm('Auf diesem Gerät abmelden? Für die nächste Anmeldung braucht es wieder den Zugangscode.')) return;
