@@ -24,7 +24,8 @@ export default {
   tab: 'Listen',
   icon: 'listCheck',
   aliases: PARTS.map((p) => p.id),
-  get title() { return part().title; },
+  // Seitentitel ist der Bereich (wie in der Tab-Leiste); welcher Teil offen ist, zeigt der Umschalter darunter
+  title: 'Listen',
   // Für :root[data-view=…] im CSS (Einkaufsmodus, Platz für den Kundenkarten-Knopf): der offene Teil
   get viewKey() { return partId; },
 
@@ -48,7 +49,6 @@ export default {
       listenPart(el) {
         choose(el.dataset.part);
         document.documentElement.dataset.view = partId;
-        document.getElementById('view-title').textContent = part().title;
         document.title = `${part().title} · Haushalt`;
         refresh();
         window.scrollTo(0, 0);

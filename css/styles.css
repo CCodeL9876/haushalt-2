@@ -1382,9 +1382,11 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .dn-track, .dn-arc { fill: none; stroke-width: 36; stroke-linecap: round; }
 .dn-track { stroke: color-mix(in srgb, var(--tile-text) 9%, transparent); }
 .dn-fix { stroke: var(--accent); } .dn-abos { stroke: var(--tile-2-bg); } .dn-more { stroke: var(--card); }
-/* Tab-Leiste nur mit Symbolen: aktiver Bereich als runder Knopf, Beschriftung für Screenreader */
-.tab { width: 52px; height: 52px; margin: auto; border-radius: 50%; }
-.tab span { position: absolute; width: 1px; height: 1px; max-width: none; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Tab-Leiste: Symbol mit kurzer Beschriftung darunter (Erkennen statt Erinnern), aktiver Bereich als helle Fläche.
+   Das Plus in der Mitte bleibt ein runder Knopf ohne Text. */
+.tab { width: 100%; max-width: 64px; height: 52px; margin: auto; padding: 4px 2px 3px; gap: 1px; border-radius: 20px; }
+.tab .icon { width: 22px; height: 22px; }
+.tab span { font-size: 10.5px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
 .tab-plus { width: 52px; height: 52px; margin: auto; border-radius: 50%; }
 .tabbar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 
@@ -1784,6 +1786,9 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
     border-radius: 36px;
   }
   .tab, .tab-plus { width: 48px; height: 48px; }
+  /* Queransicht: schmale Säule, dort nur Symbole (Beschriftung bleibt für Screenreader) */
+  .tab { padding: 0; border-radius: 50%; }
+  .tab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .topbar { padding-top: 14px; }
   .view { max-width: 760px; }
   [data-scroll-here] { scroll-margin-top: 80px; }

@@ -25,7 +25,7 @@ export default {
   tab: 'Geld',
   icon: 'wallet',
   aliases: ['kosten', 'finanzen', 'planung', 'moneyflow'],
-  get title() { return part().title; },
+  title: 'Geld',
   // Für :root[data-view=…] im CSS (Finanzen am Desktop breit)
   get viewKey() { return partId; },
 
@@ -46,7 +46,6 @@ export default {
       geldPart(el) {
         choose(el.dataset.part);
         document.documentElement.dataset.view = partId;
-        document.getElementById('view-title').textContent = part().title;
         document.title = `${part().title} · Haushalt`;
         refresh();
         window.scrollTo(0, 0);
