@@ -197,13 +197,18 @@ function chooseMe(id) {
 
 const meBtn = document.getElementById('btn-me');
 
+// Im gemeinsamen Haushalt gibt es oben nur einen Knopf: die Initialen. Die App-Einstellungen sind im Fenster
+// dahinter (zuoberst). Ohne gemeinsamen Haushalt bleibt das Zahnrad.
+const settingsBtn = document.getElementById('btn-settings');
+
 function renderMe() {
   meBtn.hidden = session.mode !== 'shared';
+  settingsBtn.hidden = !meBtn.hidden;
   if (meBtn.hidden) return;
   const me = currentMember();
   meBtn.textContent = me ? initials(me.name) : '?';
   meBtn.style.background = me ? safeColor(me.color) : '';
-  meBtn.title = me ? `Angemeldet als ${me.name}${session.offline ? ' (offline)' : ''} – antippen zum Wechseln` : 'Wer bist du?';
+  meBtn.title = me ? `${me.name}${session.offline ? ' (offline)' : ''}: Profil und Einstellungen` : 'Wer bist du? Profil und Einstellungen';
   meBtn.setAttribute('aria-label', meBtn.title);
   meBtn.classList.toggle('is-offline', session.offline);
 }
@@ -218,9 +223,10 @@ function addAndChoose(form) {
 meBtn.addEventListener('click', () => {
   const me = currentMember();
   openSheet({
-    title: me ? `Angemeldet als ${me.name}` : 'Wer bist du?',
+    title: me ? me.name : 'Wer bist du?',
     body: `
-      <p class="muted small" style="margin-top:0">Haushalt „${esc(session.name)}“${session.offline ? ' · offline, Änderungen werden nachgeholt' : ''}</p>
+      <button type="button" class="btn btn-block me-settings" data-sheet-action="settings">${icon('settings', 'icon-sm')} App-Einstellungen</button>
+      <p class="muted small">Haushalt „${esc(session.name)}“${session.offline ? ' · offline, Änderungen werden nachgeholt' : ''} · antippen zum Wechseln</p>
       <div class="who-list">${memberButtons(me?.id)}</div>
       <div class="add-row" style="margin-top:14px">
         <input class="input" name="name" placeholder="Neu dabei? Name" maxlength="30" autocomplete="off">
@@ -233,6 +239,7 @@ meBtn.addEventListener('click', () => {
       return false;
     },
     actions: {
+      settings() { closeSheet(); settingsBtn.click(); },
       add(_, form) { addAndChoose(form); },
       async logout() {
         if (!confirm('Auf diesem Gerät abmelden? Für die nächste Anmeldung braucht es wieder den Zugangscode.')) return;

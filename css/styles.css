@@ -1392,7 +1392,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 :root[data-view="heute"] .topbar-actions { position: absolute; top: calc(var(--safe-top) + 30px); right: 16px; }
 :root[data-view="heute"] .view { padding-top: 22px; }
 :root[data-view="heute"] .hd-num { line-height: 1; } /* Outfit hat höhere Ziffern: bei 0.9 wurde die Oberkante knapp */
-:root[data-view="heute"] .heute-date { padding-right: 110px; }
+:root[data-view="heute"] .heute-date { padding-right: 64px; }
 :root[data-view="heute"] .hd-kw { margin-left: 4px; }
 
 /* ---------- Design «Zitrone & Tanne» (Haushalt 2.0) ----------
@@ -1798,3 +1798,12 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
    kräftige Fläche mit heller Schrift, «Draussen» als heller Knopf */
 .tile.hero-b:is(.waste-tone-blue, .waste-tone-brown, .waste-tone-green) { --on-hero: #FFFFFF; background: var(--w-strong); color: #FFFFFF; }
 .tile.hero-b:is(.waste-tone-blue, .waste-tone-brown, .waste-tone-green) .tile-btn:not(.tile-btn-soft) { background: #FFFFFF; color: var(--w-strong); }
+
+/* Ein Knopf oben rechts: Initialen mit kleinem Regler-Abzeichen – dahinter Profil wechseln und App-Einstellungen */
+.me-btn { position: relative; }
+.me-btn::after {
+  content: ''; position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%;
+  background: #FFFDF0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F3D35' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M20 7h-9M14 17H5'/%3E%3Ccircle cx='17' cy='17' r='3'/%3E%3Ccircle cx='7' cy='7' r='3'/%3E%3C/svg%3E") center / 13px 13px no-repeat;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.me-settings { margin-bottom: 4px; }
