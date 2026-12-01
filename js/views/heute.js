@@ -13,7 +13,8 @@
 import { refresh, state, termKey, update } from '../store.js';
 import { personal } from '../personal.js';
 import { currentMember } from '../login.js';
-import { esc, icon, safeLink, toast } from '../ui.js';
+import { esc, icon, openSheet, safeLink, toast } from '../ui.js';
+import { hasGeo, hoursFor, loadWeather, locate, nowSummary, rainHint, weather, wxIcon } from '../weather.js';
 import { addDays, dateKey, fmtShort, holidayName, isoWeek, shopsClosed, todayKey } from '../dates.js';
 import { glutenFree, isStaple, splitIngredient } from '../ingredients.js';
 import { daysLeft, fridgeSorted, isUrgent, leftLabel, removeFridgeItem, setTake, takeToday } from '../fridge.js';
@@ -24,6 +25,50 @@ import { lastPickup, nextPickups, openWaste, wasteKinds } from '../waste.js';
 import { eventsOn, homeHidden, isFavourite, upcomingSmall } from '../calendars.js';
 
 const MAX_TODOS = 5;
+
+// ---------- Wetter (js/weather.js) ----------
+// Neben dem Datum: Temperatur jetzt und Spanne des Tages; darunter eine Zeile mit dem Hinweis zu Regen/Schnee.
+// Ohne Standort ein kleiner Knopf, der einmal den Standort vom Handy holt.
+function weatherChip() {
+  if (!weather.loc) {
+    if (!hasGeo()) return '';
+    return `<button type="button" class="wx-chip wx-ask" data-action="wxLocate">${wxIcon('partly')}<span>${weather.locating ? 'Suche Standort …' : 'Wetter'}</span></button>`;
+  }
+  const s = nowSummary(weather.data);
+  if (!s) return `<button type="button" class="wx-chip" data-action="wxOpen">${wxIcon('cloud')}<span>${weather.loading ? '…' : '–'}</span></button>`;
+  return `<button type="button" class="wx-chip" data-action="wxOpen" aria-label="Wetter: ${s.temp} Grad, heute ${s.min} bis ${s.max} Grad">${wxIcon(s.kind)}<b>${s.temp}°</b><span>${s.min}–${s.max}°</span></button>`;
+}
+
+function weatherLine() {
+  if (!weather.loc) return weather.error ? `<p class="wx-line"><span class="wx-pill">${esc(weather.error)}</span></p>` : '';
+  const hint = rainHint(weather.data);
+  if (!hint) return weather.error ? `<p class="wx-line"><span class="wx-pill">${esc(weather.error)}</span></p>` : '';
+  return `<button type="button" class="wx-line" data-action="wxOpen"><span class="wx-pill ${hint.tone === 'wet' ? 'is-wet' : ''}">${icon(hint.icon === 'snow' ? 'snowflake' : 'umbrella', 'icon-xs')} ${esc(hint.text)}</span><span class="wx-detail">${esc(hint.detail)}</span></button>`;
+}
+
+function hourCells(rows) {
+  return rows.map((r) => `<div class="wx-h ${r.wet ? 'is-wet' : ''}"><span>${String(r.hour).padStart(2, '0')}</span>${wxIcon(r.kind)}<b>${r.temp}°</b><small>${r.prob != null && r.prob >= 10 ? `${r.prob} %` : '&nbsp;'}</small></div>`).join('');
+}
+
+function openWeather() {
+  const { today, tomorrow } = hoursFor(weather.data);
+  const hint = rainHint(weather.data);
+  const at = weather.data?.at ? new Intl.DateTimeFormat('de-CH', { hour: '2-digit', minute: '2-digit' }).format(weather.data.at) : '';
+  openSheet({
+    title: 'Wetter',
+    body: `
+      ${hint ? `<p class="wx-sheet-hint"><b>${esc(hint.text)}</b> · ${esc(hint.detail)}</p>` : ''}
+      ${today.length ? `<h3 class="wx-sheet-h">Heute</h3><div class="wx-hours">${hourCells(today)}</div>` : ''}
+      ${tomorrow.length ? `<h3 class="wx-sheet-h">Morgen</h3><div class="wx-hours">${hourCells(tomorrow)}</div>` : ''}
+      ${!today.length && !tomorrow.length ? `<p class="muted">${weather.loading ? 'Lädt …' : esc(weather.error || 'Noch keine Vorhersage.')}</p>` : ''}
+      <p class="wx-source">Vorhersage: MeteoSwiss (ICON-CH) über Open-Meteo${at ? ` · Stand ${at}` : ''}</p>`,
+    footer: `<button type="button" class="btn btn-ghost" data-sheet-action="relocate">${icon('map-pin', 'icon-sm')} Standort neu bestimmen</button>`,
+    actions: {
+      relocate() { locate(); },
+    },
+  });
+}
+
 
 function greeting() {
   const h = new Date().getHours();
@@ -526,13 +571,18 @@ export default {
     // Kachelfarben reihum (tile-auto → tile-1/2/3) in der Reihenfolge, in der die Kacheln heute erscheinen – so
     // haben zwei Kacheln nacheinander nie dieselbe Farbe, auch wenn einzelne fehlen
     let n = 0;
+    loadWeather(); // holt nur, wenn älter als 30 Minuten
+    const wx = weatherChip();
     return `
+      <div class="heute-head">
       <div class="heute-date">
         <span class="hd-num">${now.getDate()}</span>
-        <span class="hd-text"><b>${esc(holidayName(now) || fmt({ weekday: 'long' }))}</b>${esc(fmt({ month: 'long', year: 'numeric' }))}</span>
-        <span class="hd-kw">KW ${isoWeek(now)}</span>
+        <span class="hd-text"><b>${esc(holidayName(now) || fmt({ weekday: 'long' }))}</b>${wx ? `${esc(fmt({ month: 'long' }))} · KW ${isoWeek(now)}` : esc(fmt({ month: 'long', year: 'numeric' }))}</span>
+        ${wx || `<span class="hd-kw">KW ${isoWeek(now)}</span>`}
       </div>
       <p class="heute-greet">${esc(greeting())}</p>
+      ${weatherLine()}
+      </div>
       <div class="bento">
         ${parmesanTile()}
         ${heroGroups(heroes)}
@@ -548,6 +598,8 @@ export default {
 
   actions: {
     go(el) { location.hash = el.dataset.hash; },
+    wxLocate() { locate(); },
+    wxOpen() { if (weather.data) openWeather(); else locate(); },
     stackNext(el) {
       stackPos[el.dataset.kind] = (stackPos[el.dataset.kind] || 0) + 1;
       refresh();

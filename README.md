@@ -6,6 +6,7 @@ Neu gestaltet im Design «Zitrone & Tanne» (Entwürfe in `mockups/`). Tab-Leist
 | Bereich | Datei | Was |
 |---|---|---|
 | Heute (Start) | `js/views/heute.js` | Startseite als Kacheln: Menü von heute (fehlende Zutaten mit einem Tipp auf die Liste), „Dein Tag“ und „Sport diese Woche“ pro Gerät ausblendbar (App-Einstellungen → Heute), „Jetzt wichtig“ zuoberst (Abfuhr am Vorabend ab 17 Uhr bis 7:30, Menü, Kühlschrank, als wichtig markierte ToDos, Überfälliges), vor Sonn- und Feiertagen Hinweis auf deren Menüs (Läden zu, Feiertage in `js/dates.js`), fällige ToDos zum Abhaken, Abfuhrkalender, Kühlschrank |
+| Wetter (auf Heute) | `js/weather.js` | Neben dem Datum Temperatur jetzt und Spanne des Tages, darunter Hinweis zu Regen/Schnee der nächsten 15 Stunden («Kein Schirm nötig», «Ab 16 Uhr Regen», bei Nässe in Flieder); Antippen zeigt die Stunden von heute und morgen. Vorhersage von MeteoSwiss (Modell ICON-CH2) über Open-Meteo (ohne Schlüssel, in der CSP erlaubt), im Ausland Standardmodell; höchstens alle 30 Min. neu geholt. Standort einmal vom Handy (nach Antippen von «Wetter»), auf ~1 km gerundet, nur auf dem Gerät |
 | Abfuhrkalender | `js/waste.js` | Kalender-Datei (.ics) der Gemeinde unter App-Einstellungen einlesen (nur Termine ab heute); Kachel „Entsorgung“ auf Heute mit dem nächsten Termin pro Art; Mitteilung am Vortag pro Art |
 | Listen | `js/views/listen.js` | Einkauf und ToDo unter einem Tab, oben umschaltbar; `#einkauf` und `#todo` führen direkt in den Teil |
 | Zuhause | `js/views/zuhause.js` | Geräte (Kaffeemaschine, Stehlampe, Lichterkette, Saugroboter; vorerst Vorschau ohne Verbindung, Zustand nur auf dem Gerät), nächste Abfuhren, Platzhalter für die iCloud-Ordner (Dokumente). Geräte unter «Einrichten» anpassbar (Haushalt), Kurzbefehl pro iPhone; myStrom-Steckdosen mit echtem Zustand und Watt über die myStrom-Cloud (`js/mystrom.js`, Supabase-Funktion `mystrom`, ANLEITUNG.md Abschnitt 12) |
@@ -58,6 +59,9 @@ Ein Design, «Zitrone & Tanne», hell und dunkel: alle Farben als Variablen in `
 Dunkel-Blöcke), die Anpassungen der Bausteine im Abschnitt «Design Zitrone & Tanne» am Ende. Schrift: Bricolage
 Grotesque (OFL), selbst gehostet in `assets/fonts/bricolage.woff2`. Gerätebilder in `assets/devices/` (mit Higgsfield
 erzeugt). Die früheren wählbaren Farbdesigns gibt es in 2.0 nicht mehr.
+
+Queransicht (iPhone quer, Höhe bis 520 px): Tab-Leiste als senkrechte Säule links, flachere Kopfzeile, Heute in zwei
+Spalten (links Datum, Gruss und Wetter, rechts die Karten). Abschnitt «Queransicht» am Ende von `css/styles.css`.
 
 ## Tests
 

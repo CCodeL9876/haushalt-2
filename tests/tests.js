@@ -9,6 +9,7 @@ import { emptyData, fillYear, isOpenBill, loadData, monthSummary, othersShare, p
 import { loadMystrom, mystrom, mystromAvailable, mystromDevice, setMystrom } from '../js/mystrom.js';
 import { fridgeMatch, pickMenus } from '../js/menuroll.js';
 import { donutSvg } from '../js/donut.js';
+import { describe, hoursFor, nowSummary, rainHint } from '../js/weather.js';
 import { addMonths, billInMonth, curMonth, monthSums, setPaidBy, untilSums, updatePlan, useShared } from '../js/planung.js';
 
 const results = [];
@@ -244,8 +245,39 @@ function testFinanz() {
   eq('Finanzen: Haushalt startet mit eigenen Kategorien', loadData('household', { getItem: () => null }).categories.some((c) => c.name === 'Nebenkosten'), true);
 }
 
+// Wetter: Hinweis zu Regen/Schnee aus den Stundenwerten (Open-Meteo-Format, lokale Zeiten)
+function testWeather() {
+  const now = new Date(2026, 11, 1, 8, 20);
+  const mk = (probs, codes = [], precip = []) => {
+    const time = [];
+    for (let i = 0; i < 48; i++) { const d = new Date(2026, 11, 1, i); time.push(`${d.getFullYear()}-12-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:00`); }
+    return {
+      current: { temperature_2m: 5.4, weather_code: 3, is_day: 1 },
+      daily: { time: ['2026-12-01', '2026-12-02'], temperature_2m_min: [2.7, 0.7], temperature_2m_max: [6.4, 5.4] },
+      hourly: {
+        time, temperature_2m: time.map(() => 5),
+        precipitation_probability: time.map((_, i) => probs[i] ?? 0),
+        precipitation: time.map((_, i) => precip[i] ?? 0),
+        weather_code: time.map((_, i) => codes[i] ?? 3), is_day: time.map(() => 1),
+      },
+    };
+  };
+  eq('Wetter: trocken → kein Schirm', rainHint(mk({}), now), { tone: 'dry', icon: 'umbrella', text: 'Kein Schirm nötig', detail: 'Bedeckt, trocken bis heute Abend' });
+  eq('Wetter: Regen ab 16 Uhr', rainHint(mk({ 16: 70, 17: 80, 18: 60, 19: 55, 20: 50 }), now).text, 'Ab 16 Uhr Regen');
+  eq('Wetter: Regen – Wahrscheinlichkeit und Ende', rainHint(mk({ 16: 70, 17: 80, 18: 60, 19: 55, 20: 50 }), now).detail, '80 %, bis etwa 21 Uhr');
+  eq('Wetter: regnet jetzt', rainHint(mk({ 8: 90, 9: 90, 10: 60 }), now), { tone: 'wet', icon: 'umbrella', text: 'Schirm mitnehmen', detail: 'Regen bis etwa 11 Uhr' });
+  eq('Wetter: Schnee', rainHint(mk({ 9: 80 }, { 9: 73 }), now).text, 'Ab 9 Uhr Schnee');
+  eq('Wetter: Menge zählt auch ohne Wahrscheinlichkeit', rainHint(mk({}, {}, { 12: 0.8 }), now).text, 'Ab 12 Uhr Regen');
+  eq('Wetter: Kurzfassung gerundet', nowSummary(mk({}), now), { temp: 5, code: 3, day: true, kind: 'cloud', min: 3, max: 6 });
+  const hrs = hoursFor(mk({}), now);
+  eq('Wetter: Stunden heute ab jetzt, morgen 6–22 alle 2 h', [hrs.today.length, hrs.today[0].hour, hrs.tomorrow.map((r) => r.hour)], [16, 8, [6, 8, 10, 12, 14, 16, 18, 20, 22]]);
+  eq('Wetter: alte Daten (anderer Tag) → nichts anzeigen', rainHint(mk({}), new Date(2026, 11, 5, 8)), null);
+  eq('Wetter: Codes → Text', [describe(0), describe(0, false), describe(61), describe(95)], ['Sonnig', 'Klar', 'Regen', 'Gewitter']);
+}
+
 export async function run() {
   testFinanz();
+  testWeather();
   testBalances();
   testMenuRoll();
   testDonut();
