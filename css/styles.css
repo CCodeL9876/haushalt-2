@@ -1724,6 +1724,14 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .wx-h.is-wet { background: var(--suggest-bg); color: var(--suggest-text); }
 .wx-h.is-wet small { color: inherit; }
 .wx-h .wx-ic { width: 24px; height: 24px; color: currentColor; }
+.wx-or { margin: 10px 0; text-align: center; color: var(--muted); font-size: var(--fs-sm); }
+.wx-search { display: flex; gap: 8px; }
+.wx-search .input { flex: 1; min-width: 0; }
+.wx-msg { margin: 10px 0 0; font-size: var(--fs-sm); font-weight: 600; }
+.wx-results { display: grid; gap: 6px; margin-top: 10px; }
+.wx-results:empty { display: none; }
+.wx-place { display: grid; gap: 1px; padding: 10px 14px; border: 0; border-radius: 14px; background: var(--chip); color: var(--text); text-align: left; }
+.wx-place small { color: var(--muted); font-size: var(--fs-xs); }
 .wx-source { margin: 14px 0 0; font-size: var(--fs-xs); color: var(--muted); }
 
 /* ---------- Queransicht am iPhone ----------

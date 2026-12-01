@@ -13,8 +13,8 @@
 import { refresh, state, termKey, update } from '../store.js';
 import { personal } from '../personal.js';
 import { currentMember } from '../login.js';
-import { esc, icon, openSheet, safeLink, toast } from '../ui.js';
-import { hasGeo, hoursFor, loadWeather, locate, nowSummary, rainHint, weather, wxIcon } from '../weather.js';
+import { closeSheet, esc, icon, openSheet, safeLink, toast } from '../ui.js';
+import { hasGeo, hoursFor, loadWeather, locate, nowSummary, rainHint, searchPlaces, setPlace, weather, wxIcon } from '../weather.js';
 import { addDays, dateKey, fmtShort, holidayName, isoWeek, shopsClosed, todayKey } from '../dates.js';
 import { glutenFree, isStaple, splitIngredient } from '../ingredients.js';
 import { daysLeft, fridgeSorted, isUrgent, leftLabel, removeFridgeItem, setTake, takeToday } from '../fridge.js';
@@ -27,14 +27,11 @@ import { eventsOn, homeHidden, isFavourite, upcomingSmall } from '../calendars.j
 const MAX_TODOS = 5;
 
 // ---------- Wetter (js/weather.js) ----------
-// Neben dem Datum: Temperatur jetzt und Spanne des Tages; darunter eine Zeile mit dem Hinweis zu Regen/Schnee.
-// Ohne Standort ein kleiner Knopf, der einmal den Standort vom Handy holt.
 // Unter dem Gruss: Temperatur jetzt und Spanne des Tages, daneben der Hinweis zu Regen/Schnee – alles ein Knopf,
-// der die Stunden öffnet. Ohne Standort ein kleiner Knopf, der einmal den Standort vom Handy holt.
+// der die Stunden öffnet. Ohne Ort ein kleiner Knopf «Wetter anzeigen» (Standort vom Handy oder Ort eingeben).
 function weatherLine() {
   if (!weather.loc) {
-    if (!hasGeo()) return '';
-    return `<div class="wx-line"><button type="button" class="wx-chip wx-ask" data-action="wxLocate">${wxIcon('partly')}<span>${weather.locating ? 'Suche Standort …' : 'Wetter anzeigen'}</span></button>${weather.error ? `<span class="wx-detail">${esc(weather.error)}</span>` : ''}</div>`;
+    return `<div class="wx-line"><button type="button" class="wx-chip wx-ask" data-action="wxPlace">${wxIcon('partly')}<span>${weather.locating ? 'Suche Standort …' : 'Wetter anzeigen'}</span></button></div>`;
   }
   const s = nowSummary(weather.data);
   const hint = rainHint(weather.data);
@@ -54,20 +51,67 @@ function openWeather() {
   const hint = rainHint(weather.data);
   const at = weather.data?.at ? new Intl.DateTimeFormat('de-CH', { hour: '2-digit', minute: '2-digit' }).format(weather.data.at) : '';
   openSheet({
-    title: 'Wetter',
+    title: weather.loc?.name ? `Wetter · ${weather.loc.name}` : 'Wetter',
     body: `
       ${hint ? `<p class="wx-sheet-hint"><b>${esc(hint.text)}</b> · ${esc(hint.detail)}</p>` : ''}
       ${today.length ? `<h3 class="wx-sheet-h">Heute</h3><div class="wx-hours">${hourCells(today)}</div>` : ''}
       ${tomorrow.length ? `<h3 class="wx-sheet-h">Morgen</h3><div class="wx-hours">${hourCells(tomorrow)}</div>` : ''}
       ${!today.length && !tomorrow.length ? `<p class="muted">${weather.loading ? 'Lädt …' : esc(weather.error || 'Noch keine Vorhersage.')}</p>` : ''}
       <p class="wx-source">Vorhersage: MeteoSwiss (ICON-CH) über Open-Meteo${at ? ` · Stand ${at}` : ''}</p>`,
-    footer: `<button type="button" class="btn btn-ghost" data-sheet-action="relocate">${icon('map-pin', 'icon-sm')} Standort neu bestimmen</button>`,
-    actions: {
-      relocate() { locate(); },
-    },
+    footer: `<button type="button" class="btn btn-ghost" data-sheet-action="place">${icon('map-pin', 'icon-sm')} Ort ändern</button>`,
+    actions: { place() { openPlace(); } },
   });
 }
 
+// Ort fürs Wetter: Standort vom Handy oder Ort/PLZ suchen
+function openPlace() {
+  let found = [];
+  const msg = (text) => { const el = document.getElementById('wx-msg'); if (el) { el.textContent = text; el.hidden = !text; } };
+  const search = async (form) => {
+    const q = form.elements.q.value.trim();
+    const list = document.getElementById('wx-results');
+    if (q.length < 2) return msg('Mindestens zwei Zeichen eingeben.');
+    msg('Suche …');
+    try {
+      found = await searchPlaces(q);
+    } catch {
+      return msg('Suche gerade nicht möglich – keine Verbindung?');
+    }
+    msg(found.length ? '' : `Nichts gefunden für «${q}». Versuch es mit dem Ortsnamen.`);
+    list.innerHTML = found.map((p, i) => `<button type="button" class="wx-place" data-sheet-action="pick" data-i="${i}"><b>${esc(p.name)}</b><small>${esc(p.detail)}</small></button>`).join('');
+  };
+  openSheet({
+    title: 'Ort fürs Wetter',
+    body: `
+      ${hasGeo() ? `<button type="button" class="btn btn-block" data-sheet-action="geo">${icon('map-pin', 'icon-sm')} Standort vom Handy verwenden</button>
+      <p class="wx-or">oder</p>` : ''}
+      <label class="field"><span>Ort oder PLZ</span>
+        <div class="wx-search"><input class="input" name="q" placeholder="z. B. Winterthur oder 8400" autocomplete="off" enterkeyhint="search" value="${esc(weather.loc?.name || '')}">
+        <button type="button" class="btn btn-primary" data-sheet-action="search">Suchen</button></div></label>
+      <p class="wx-msg" id="wx-msg" ${weather.error ? '' : 'hidden'}>${esc(weather.error)}</p>
+      <div class="wx-results" id="wx-results"></div>
+      <p class="wx-source">Gilt nur für dieses Gerät. Der Ort wird auf etwa 1 km gerundet gespeichert.</p>`,
+    onSubmit: (_data, form) => { search(form); return false; },
+    actions: {
+      search(_btn, form) { search(form); },
+      async geo(btn) {
+        btn.disabled = true;
+        msg('Suche Standort …');
+        const err = await locate();
+        btn.disabled = false;
+        if (err) msg(err);
+        else { closeSheet(); toast('Wetter für deinen Standort'); }
+      },
+      pick(btn) {
+        const p = found[Number(btn.dataset.i)];
+        if (!p) return;
+        setPlace(p);
+        closeSheet();
+        toast(`Wetter für ${p.name}`);
+      },
+    },
+  });
+}
 
 function greeting() {
   const h = new Date().getHours();
@@ -596,8 +640,8 @@ export default {
 
   actions: {
     go(el) { location.hash = el.dataset.hash; },
-    wxLocate() { locate(); },
-    wxOpen() { if (weather.data) openWeather(); else locate(); },
+    wxPlace() { openPlace(); },
+    wxOpen() { if (weather.data) openWeather(); else openPlace(); },
     stackNext(el) {
       stackPos[el.dataset.kind] = (stackPos[el.dataset.kind] || 0) + 1;
       refresh();

@@ -2,7 +2,7 @@
 // darf direkt aus dem Browser gelesen werden – die offenen Daten von MeteoSwiss selbst sind grosse Dateien, die eine
 // Web-App nicht direkt lesen kann). Ausserhalb des Modellgebiets (Ausland) nimmt Open-Meteo sein Standardmodell.
 //
-// Standort: einmal vom Handy (nur nach Antippen), gerundet auf ~1 km und nur auf diesem Gerät gespeichert. Die
+// Standort: vom Handy (nur nach Antippen) oder Ort/PLZ eingeben, gerundet auf ~1 km, nur auf diesem Gerät gespeichert. Die
 // Vorhersage wird hier zwischengespeichert und beim Anzeigen von Heute höchstens alle 30 Minuten neu geholt.
 
 import { refresh } from './store.js';
@@ -60,29 +60,50 @@ export function loadWeather(force = false) {
   return weather.loading;
 }
 
-// Standort vom Handy holen (nur nach Antippen: iOS fragt dann einmal um Erlaubnis)
+// Standort vom Handy holen (nur nach Antippen: iOS fragt dann einmal um Erlaubnis).
+// Gibt ein Promise zurück: '' bei Erfolg, sonst die Fehlermeldung.
 export function locate() {
-  if (!hasGeo()) { weather.error = 'Dieses Gerät gibt keinen Standort her.'; refresh(); return; }
-  weather.locating = true;
+  return new Promise((resolve) => {
+    const fail = (msg) => { weather.locating = false; weather.error = msg; refresh(); resolve(msg); };
+    if (!hasGeo()) return fail('Dieses Gerät gibt keinen Standort her – bitte Ort eingeben.');
+    weather.locating = true;
+    weather.error = '';
+    refresh();
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        weather.locating = false;
+        // ~1 km genau reicht fürs Wetter und verrät nicht die Hausnummer
+        setPlace({ lat: pos.coords.latitude, lon: pos.coords.longitude, name: '' });
+        resolve('');
+      },
+      (err) => fail(err?.code === 1
+        ? 'Standort nicht erlaubt. Gib den Ort unten ein – oder erlaube ihn in den iPhone-Einstellungen (Apps → Safari → Standort).'
+        : 'Standort gerade nicht gefunden. Gib den Ort unten ein.'),
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 6 * 60 * 60 * 1000 },
+    );
+  });
+}
+
+// Ort festlegen (vom Handy oder aus der Suche) und gleich die Vorhersage holen
+export function setPlace({ lat, lon, name = '' }) {
+  weather.loc = { lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, name };
   weather.error = '';
-  refresh();
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      weather.locating = false;
-      // ~1 km genau reicht fürs Wetter und verrät nicht die Hausnummer
-      weather.loc = { lat: Math.round(pos.coords.latitude * 100) / 100, lon: Math.round(pos.coords.longitude * 100) / 100 };
-      write(LOC_KEY, weather.loc);
-      loadWeather(true);
-    },
-    (err) => {
-      weather.locating = false;
-      weather.error = err?.code === 1
-        ? 'Standort nicht erlaubt. In den iPhone-Einstellungen unter Datenschutz → Ortungsdienste erlauben, dann nochmals tippen.'
-        : 'Standort gerade nicht gefunden – nochmals versuchen.';
-      refresh();
-    },
-    { enableHighAccuracy: false, timeout: 15000, maximumAge: 6 * 60 * 60 * 1000 },
-  );
+  write(LOC_KEY, weather.loc);
+  return loadWeather(true);
+}
+
+// Ort oder PLZ suchen (Open-Meteo Geocoding); Orte in der Schweiz zuerst
+export async function searchPlaces(q) {
+  const p = new URLSearchParams({ name: q.trim(), count: '8', language: 'de', format: 'json' });
+  const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${p}`, { signal: AbortSignal.timeout(10000) });
+  if (!res.ok) throw new Error(`Suche: Fehler ${res.status}`);
+  const data = await res.json();
+  return (data.results || [])
+    .map((r) => ({
+      name: r.name, lat: r.latitude, lon: r.longitude, ch: r.country_code === 'CH',
+      detail: [r.postcodes?.[0], r.admin1, r.country_code !== 'CH' ? r.country : ''].filter(Boolean).join(' · '),
+    }))
+    .sort((x, y) => Number(y.ch) - Number(x.ch));
 }
 
 // ---------- Auswertung (ohne DOM, getestet in tests/tests.js) ----------
