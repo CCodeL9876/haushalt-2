@@ -1776,3 +1776,17 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 }
 /* Sehr schmale iPhones (SE 1. Generation): KW weglassen, sonst stösst sie an Profil und Einstellungen */
 @media (max-width: 360px) { :root[data-view="heute"] .hd-kw { display: none; } }
+
+/* «Morgen» auf Heute: Vorschau auf den nächsten Tag (wie «Dein Tag»), oben rechts das Wetter von morgen */
+.tm-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.tm-head h3 { margin: 0; }
+.tm-wx {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; border: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 70%, transparent); color: inherit; font-size: var(--fs-xs); font-weight: 650; white-space: nowrap;
+}
+.tm-wx b { font-size: var(--fs-sm); font-weight: 800; }
+.tm-wx .wx-ic { width: 22px; height: 22px; color: currentColor; }
+.tm-wx.is-wet { background: var(--suggest-bg); color: var(--suggest-text); }
+.day-pin-todo { display: grid; place-items: center; width: 18px; height: 18px; color: var(--muted); }
+.day-pin-todo .icon-xs { width: 14px; height: 14px; }
+.tile-tomorrow .day-time { font-size: var(--fs-2xs); }

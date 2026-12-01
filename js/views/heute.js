@@ -550,18 +550,62 @@ const nextTileHtml = (c) => {
 };
 
 // «Morgen»: Abfuhr, geschlossene Läden, Menü und Termine des nächsten Tages als kleine Chips
-function tomorrowChips() {
+// «Morgen»: Vorschau auf den nächsten Tag – Abfuhr, Läden zu, Termine (mit Zeit und Titel), ToDos mit Datum
+// morgen, Menü, dazu das Wetter (Spanne und höchste Regenwahrscheinlichkeit). Ohne Einträge keine Karte.
+function tomorrowTodos(key) {
+  const pick = (scope, d, mine = () => true) => d.todos
+    .filter((t) => !t.done && t.due === key && d.lists.some((l) => l.id === t.listId) && mine(t))
+    .map((t) => ({ scope, t }));
+  return [...pick('shared', { lists: state.todolists, todos: state.todos }, concernsMe), ...pick('personal', personal())]
+    .sort((x, y) => (x.t.time || '99').localeCompare(y.t.time || '99'));
+}
+
+function tomorrowTile() {
   const tmr = addDays(new Date(), 1);
   const key = dateKey(tmr);
   const chips = [];
-  for (const k of nextPickups(todayKey()).filter((x) => x.next === key)) chips.push({ text: `${k.short}-Abfuhr`, tone: wasteTone(k.short) });
-  if (shopsClosed(tmr) && !shopsClosed(new Date())) chips.push({ text: `${dayName(tmr)}: Läden zu` });
+  for (const k of nextPickups(todayKey()).filter((x) => x.next === key)) chips.push(`<span class="na-chip ${wasteTone(k.short)}">${esc(k.short)}-Abfuhr</span>`);
+  if (shopsClosed(tmr) && !shopsClosed(new Date())) chips.push('<span class="na-chip">Läden zu</span>');
+  const events = eventsOn(key);
+  for (const e of events.filter((x) => x.allDay)) chips.push(`<span class="day-chip"><i style="background:${esc(e.cal.color)}"></i>${esc(e.title)}</span>`);
+  const hm = (d) => new Intl.DateTimeFormat('de-CH', { hour: '2-digit', minute: '2-digit' }).format(d);
+  const dayStart = new Date(`${key}T00:00:00`);
+  const rows = [
+    ...events.filter((e) => !e.allDay).map((e) => ({
+      at: e.start < dayStart ? '…' : hm(e.start),
+      html: `<span class="day-pin" style="background:${esc(e.cal.color)}" aria-hidden="true"></span>
+        <span class="day-body"><strong>${esc(e.title)}</strong><small>${[esc(e.cal.name), +e.end > +e.start ? `bis ${hm(e.end)}` : '', esc(e.location)].filter(Boolean).join(' · ')}</small></span>`,
+    })),
+    ...tomorrowTodos(key).map(({ scope, t }) => ({
+      at: t.time || '',
+      html: `<span class="day-pin day-pin-todo" aria-hidden="true">${icon('check', 'icon-xs')}</span>
+        <button type="button" class="day-body" data-action="go" data-hash="#todo/${scope}/${esc(t.listId)}"><strong>${esc(t.title)}</strong><small>ToDo</small></button>`,
+    })),
+  ].sort((x, y) => (x.at || '99').localeCompare(y.at || '99'));
   const entry = state.plan[key] || {};
-  const meal = entry.abend || entry.mittag;
-  if (meal && !meal.away && !meal.undecided) chips.push({ text: `${entry.abend ? 'Znacht' : 'Zmittag'}: ${mealTitle(meal)}` });
-  const events = eventsOn(key).length;
-  if (events) chips.push({ text: `${events} ${events === 1 ? 'Termin' : 'Termine'}` });
-  return chips;
+  const meals = ['mittag', 'abend'].filter((slot) => entry[slot] && !entry[slot].away && !entry[slot].undecided);
+  for (const slot of meals) {
+    rows.push({
+      at: slot === 'mittag' ? 'Mittag' : 'Abend',
+      html: `<span class="day-pin day-pin-todo" aria-hidden="true">${icon('utensils', 'icon-xs')}</span>
+        <button type="button" class="day-body" data-action="go" data-hash="#woche"><strong>${esc(mealTitle(entry[slot]))}</strong><small>${slot === 'mittag' ? 'Zmittag' : 'Znacht'}</small></button>`,
+    });
+  }
+  if (!chips.length && !rows.length) return '';
+  const wx = periodsFor(weather.data)[1];
+  let wxHtml = '';
+  if (wx?.parts.length) {
+    const min = Math.min(...wx.parts.map((p) => p.min));
+    const max = Math.max(...wx.parts.map((p) => p.max));
+    const prob = Math.max(...wx.parts.map((p) => p.prob));
+    const wet = wx.parts.find((p) => p.wet);
+    wxHtml = `<button type="button" class="tm-wx ${wet ? 'is-wet' : ''}" data-action="wxOpen" aria-label="Wetter morgen: ${min} bis ${max} Grad, Regen ${prob} Prozent">${wxIcon(wet ? wet.kind : wx.parts[Math.min(1, wx.parts.length - 1)].kind)}<b>${min}–${max}°</b><span>${icon('umbrella', 'icon-xs')} ${prob} %</span></button>`;
+  }
+  return `<div class="tile tile-auto wide tile-day tile-tomorrow">
+    <div class="tm-head"><h3>Morgen · ${esc(dayName(tmr))}</h3>${wxHtml}</div>
+    ${chips.length ? `<div class="day-allday">${chips.join('')}</div>` : ''}
+    ${rows.length ? `<ul class="day-list">${rows.map((r) => `<li><span class="day-time">${esc(r.at)}</span>${r.html}</li>`).join('')}</ul>` : ''}
+  </div>`;
 }
 
 // ---------- Parmesan-Alarm ----------
@@ -615,7 +659,6 @@ export default {
     const heroes = all.filter((c) => c.hero);
     const next = all.filter((c) => !c.hero).slice(0, 3);
     const items = [...heroes, ...next];
-    const chips = tomorrowChips();
     // Kachelfarben reihum (tile-auto → tile-1/2/3) in der Reihenfolge, in der die Kacheln heute erscheinen – so
     // haben zwei Kacheln nacheinander nie dieselbe Farbe, auch wenn einzelne fehlen
     let n = 0;
@@ -634,11 +677,11 @@ export default {
         ${parmesanTile()}
         ${heroGroups(heroes)}
         ${next.length ? `<section class="na-list" aria-label="Als Nächstes"><h3 class="na-h">Als Nächstes</h3><div class="na-tiles" data-n="${next.length}" data-keep-scroll="next">${next.map(nextTileHtml).join('')}</div></section>` : ''}
-        ${chips.length ? `<section class="na-list" aria-label="Morgen"><h3 class="na-h">Morgen</h3><div class="na-chips">${chips.map((c) => `<span class="na-chip ${c.tone || ''}">${esc(c.text)}</span>`).join('')}</div></section>` : ''}
         ${wasteTile()}
         ${sportStrip()}
         ${dayTile()}
         ${todoTile()}
+        ${tomorrowTile()}
         ${items.some((c) => c.kind === 'fridge') ? '' : fridgeTile()}
       </div>`.replace(/\btile-auto\b/g, () => `tile-${(n++ % 3) + 1}`);
   },
