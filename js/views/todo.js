@@ -326,25 +326,45 @@ const assignee = (t) => (t.assignee ? memberById(t.assignee) : null);
 // Erinnerung am Vortag gibt es nur in geteilten Listen (die persönlichen kennt der Server nicht)
 const remindShown = () => open?.scope === 'shared';
 
-function todoItem(t) {
+
+// ---------- Pinnwand: jedes ToDo ein Zettel (statt Liste mit Kästchen) ----------
+// Antippen = erledigt (mit Stempel und Rückgängig), der kleine Knopf oben rechts öffnet das ToDo.
+// Wichtiges, Überfälliges und heute Fälliges wird grösser; Überfälliges bekommt eine rote Nadel.
+// Farbe fest pro ToDo (aus der id), damit ein Zettel beim Neuzeichnen nicht die Farbe wechselt.
+const noteTone = (id) => ([...String(id)].reduce((n, c) => n + c.charCodeAt(0), 0) % 3) + 1;
+const noteBig = (t) => !t.done && (t.pinned || overdue(t) || t.due === todayKey());
+
+function noteHtml(t) {
   const who = assignee(t);
+  const meta = [
+    t.pinned && !t.done ? `${icon('bolt', 'icon-xs')} Wichtig` : '',
+    t.due ? `<span class="${overdue(t) ? 'note-late' : ''}">${overdue(t) ? 'überfällig · ' : ''}${esc(dueLabel(t))}</span>` : '',
+    t.repeat && !t.done ? `${icon('refresh', 'icon-xs')} ${esc(repeatLabel(t))}` : '',
+    (t.remind && t.due && remindShown()) || (t.alarm && t.time) ? (t.done ? '' : icon('bell', 'icon-xs')) : '',
+    t.note ? `${icon('note', 'icon-xs')} Notiz` : '',
+  ].filter(Boolean);
   return `
-  <li class="${t.done ? 'is-done' : ''}">
-    <button type="button" class="check" data-action="toggle" data-id="${esc(t.id)}" aria-label="${t.done ? 'Wieder offen' : 'Erledigt'}: ${esc(t.title)}">${icon('check', 'icon-sm')}</button>
-    <button type="button" class="list-main" data-action="edit" data-id="${esc(t.id)}" aria-label="${esc(t.title)}${who ? ` (für ${esc(who.name)})` : ''} bearbeiten">
-      ${esc(t.title)}${t.note ? ` <span class="todo-note-mark" title="Mit Notiz" aria-label="mit Notiz">${icon('note', 'icon-xs')}</span>` : ''}
-      ${t.due || t.repeat || t.pinned ? `<small>${[
-        t.pinned && !t.done ? `<span class="todo-repeat" title="Unter „Jetzt wichtig“">${icon('bolt', 'icon-xs')} Wichtig</span>` : '',
-        t.due ? `<span class="${overdue(t) ? 'amount-minus' : ''}">${esc(dueLabel(t))}</span>` : '',
-        t.repeat && !t.done ? `<span class="todo-repeat">${icon('refresh', 'icon-xs')} ${esc(repeatLabel(t))}</span>` : '',
-        t.remind && t.due && !t.done && remindShown() ? `<span class="todo-repeat" title="Erinnerung am Vortag">${icon('bell', 'icon-xs')} Vortag</span>` : '',
-        t.alarm && t.time && !t.done ? `<span class="todo-repeat" title="Erinnerung vor dem ToDo">${icon('bell', 'icon-xs')} ${esc(alarmLabel(t.alarm))}</span>` : '',
-      ].filter(Boolean).join(' · ')}</small>` : ''}
-    </button>
-    ${who ? `<span class="todo-who" title="Für ${esc(who.name)}">${avatar(who)}</span>` : ''}
-    ${isInCalendar(t.id) ? `<span class="todo-cal" title="Im Kalender eingetragen">${icon('calendar', 'icon-sm')}</span>` : ''}
-    <button type="button" class="icon-btn" data-action="remove" data-id="${esc(t.id)}" aria-label="${esc(t.title)} löschen">${icon('x', 'icon-sm')}</button>
-  </li>`;
+    <div class="pin-note tone-${noteTone(t.id)}${noteBig(t) ? ' is-big' : ''}${overdue(t) ? ' is-late' : ''}${t.done ? ' is-done' : ''}">
+      <button type="button" class="note-tap" data-action="noteDone" data-id="${esc(t.id)}" aria-label="${t.done ? 'Wieder offen' : 'Erledigt'}: ${esc(t.title)}">
+        <span class="note-title">${esc(t.title)}</span>
+        ${meta.length || who ? `<span class="note-meta">${meta.join(' · ')}${who ? `<span class="todo-who" title="Für ${esc(who.name)}">${avatar(who)}</span>` : ''}</span>` : ''}
+      </button>
+      <button type="button" class="note-edit" data-action="edit" data-id="${esc(t.id)}" aria-label="${esc(t.title)} bearbeiten">${icon('note', 'icon-xs')}</button>
+      ${isInCalendar(t.id) ? `<span class="note-cal" title="Im Kalender eingetragen">${icon('calendar', 'icon-xs')}</span>` : ''}
+      <span class="note-stamp" aria-hidden="true">erledigt</span>
+    </div>`;
+}
+
+// Zwei Spalten, jeweils in die kürzere – so bleibt die Reihenfolge von oben nach unten ungefähr erhalten
+function board(items, cls = '') {
+  const cols = [[], []];
+  const h = [0, 0];
+  for (const t of items) {
+    const c = h[0] <= h[1] ? 0 : 1;
+    cols[c].push(t);
+    h[c] += (noteBig(t) ? 2.2 : 1.4) + Math.ceil(t.title.length / 18) * 0.5 + (t.due || t.repeat || t.note ? 0.5 : 0);
+  }
+  return `<div class="pin-board${cls}">${cols.map((col) => `<div class="pin-col">${col.map(noteHtml).join('')}</div>`).join('')}</div>`;
 }
 
 // Erledigte bleiben 2 Tage sichtbar, dann nur noch auf Wunsch („ältere anzeigen“); gelöscht werden sie nach 30 Tagen
@@ -391,13 +411,13 @@ function listView(scope, list, d) {
         : `<button type="button" class="btn btn-ghost btn-sm" data-action="arrangeTodos">${icon('sort', 'icon-sm')} Anordnen</button>`}
     </div>` : ''}
     ${openItems.length
-      ? `<ul class="list">${openItems.map((t, n) => (arrangingTodos ? arrangeItem(t, n, openItems.length) : todoItem(t))).join('')}</ul>`
-      : `<div class="empty"><strong>Nichts zu tun</strong>Neue ToDos oben eintragen. Antippen für Datum, Notiz und Kalender.</div>`}
+      ? (arrangingTodos ? `<ul class="list">${openItems.map((t, n) => arrangeItem(t, n, openItems.length)).join('')}</ul>` : board(openItems))
+      : `<div class="empty"><strong>Nichts zu tun</strong>Neue ToDos oben eintragen. Zettel antippen hakt ab, der kleine Knopf oben rechts öffnet Datum, Notiz und Kalender.</div>`}
     ${allDone.length ? `
       <h2 class="section-title">Erledigt (${allDone.length})
         <button type="button" class="btn btn-ghost btn-sm" data-action="clearDone">Aufräumen</button>
       </h2>
-      ${done.length ? `<ul class="list">${done.map(todoItem).join('')}</ul>` : ''}
+      ${done.length ? board(done, ' is-done-board') : ''}
       ${hidden ? `<button type="button" class="btn btn-ghost btn-sm old-done" data-action="showOldDone">${hidden} ${hidden === 1 ? 'älteres' : 'ältere'} anzeigen</button>`
         : showOldDone && allDone.some((t) => !recentDone(t)) ? `<button type="button" class="btn btn-ghost btn-sm old-done" data-action="showOldDone">Ältere ausblenden</button>` : ''}` : ''}`;
 }
@@ -815,6 +835,23 @@ export default {
     },
     toggle(el) {
       if (open) toggleTodo(open.scope, el.dataset.id, el);
+    },
+    // Zettel antippen: kurz stempeln, dann abhaken (bzw. wieder öffnen); Rückgängig in der Meldung
+    noteDone(el) {
+      if (!open) return;
+      const scope = open.scope;
+      const id = el.dataset.id;
+      const note = el.closest('.pin-note');
+      const t = SCOPES[scope].data().todos.find((x) => x.id === id);
+      if (!t || note?.classList.contains('is-stamping')) return;
+      const finish = () => {
+        toggleTodo(scope, id, note);
+        const now = SCOPES[scope].data().todos.find((x) => x.id === id);
+        if (now?.done) toast(`«${now.title}» erledigt`, { label: 'Rückgängig', run: () => toggleTodo(scope, id) });
+      };
+      if (t.done || matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+      note.classList.add('is-stamping');
+      setTimeout(finish, 380);
     },
     edit(el) {
       const cur = current();

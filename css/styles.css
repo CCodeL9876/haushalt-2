@@ -1863,3 +1863,50 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .merk-suggest-row b { display: block; }
 .merk-suggest-row small { font-size: var(--fs-xs); opacity: 0.75; }
 .merk-emoji-input { max-width: 120px; font-size: 20px; }
+
+/* ---------- ToDo als Pinnwand: Zettel in zwei Spalten (js/views/todo.js board/noteHtml) ---------- */
+.pin-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; margin: 4px 0 16px; }
+.pin-col { display: grid; gap: 12px; min-width: 0; }
+.pin-note {
+  position: relative; min-width: 0; border-radius: 6px 6px 20px 6px; background: var(--tile-2-bg); color: var(--tile-text);
+  box-shadow: 0 2px 0 rgba(15, 61, 53, 0.12); transform: rotate(-1deg); transition: transform .2s ease;
+}
+.pin-col > .pin-note:nth-child(even) { transform: rotate(0.9deg); }
+.pin-col:nth-child(2) > .pin-note:nth-child(odd) { transform: rotate(1.1deg); }
+.pin-col:nth-child(2) > .pin-note:nth-child(even) { transform: rotate(-0.7deg); }
+.pin-note.tone-1 { background: var(--tile-1-bg); }
+.pin-note.tone-3 { background: var(--tile-3-bg); }
+/* Nadel */
+.pin-note::before {
+  content: ""; position: absolute; top: -5px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%;
+  background: var(--text); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2); pointer-events: none;
+}
+.pin-note.is-late::before { background: var(--minus); }
+.note-tap {
+  display: grid; gap: 8px; width: 100%; min-height: 76px; padding: 16px 34px 12px 12px; border: 0; border-radius: inherit;
+  background: none; color: inherit; text-align: left; font: inherit; cursor: pointer;
+}
+.note-title { font-size: var(--fs-base); font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; hyphens: auto; }
+.pin-note.is-big .note-tap { min-height: 112px; }
+.pin-note.is-big .note-title { font-size: var(--fs-xl); }
+.note-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; font-size: var(--fs-2xs); font-weight: 650; color: var(--muted); }
+.note-meta .icon-xs { vertical-align: -2px; }
+.note-meta .note-late { color: var(--minus); font-weight: 750; }
+.note-meta .todo-who .avatar { width: 20px; height: 20px; font-size: 9px; }
+.note-edit {
+  position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: color-mix(in srgb, var(--tile-text) 9%, transparent); color: var(--tile-text);
+}
+.note-cal { position: absolute; right: 12px; bottom: 10px; opacity: 0.6; }
+.note-stamp {
+  position: absolute; right: 10px; bottom: 10px; padding: 0 6px; border: 2px solid var(--accent-text); border-radius: 6px;
+  color: var(--accent-text); font-size: var(--fs-2xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+  transform: rotate(-9deg) scale(1.6); opacity: 0; pointer-events: none; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), opacity .15s;
+}
+.pin-note.is-stamping .note-stamp, .pin-note.is-done .note-stamp { opacity: 1; transform: rotate(-9deg) scale(1); }
+.pin-note.is-stamping { transform: rotate(0) scale(0.97); }
+.pin-note.is-done { opacity: 0.55; transform: none; }
+.pin-note.is-done .note-title { text-decoration: line-through; font-size: var(--fs-sm); }
+.pin-note.is-done .note-tap { min-height: 0; padding-bottom: 30px; }
+.pin-note.is-done::before { background: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .pin-note, .note-stamp { transition: none; } }
