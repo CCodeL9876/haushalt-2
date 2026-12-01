@@ -9,7 +9,7 @@ import { emptyData, fillYear, isOpenBill, loadData, monthSummary, othersShare, p
 import { loadMystrom, mystrom, mystromAvailable, mystromDevice, setMystrom } from '../js/mystrom.js';
 import { fridgeMatch, pickMenus } from '../js/menuroll.js';
 import { donutSvg } from '../js/donut.js';
-import { describe, hoursFor, nowSummary, rainHint } from '../js/weather.js';
+import { describe, nowSummary, periodsFor, rainHint } from '../js/weather.js';
 import { addMonths, billInMonth, curMonth, monthSums, setPaidBy, untilSums, updatePlan, useShared } from '../js/planung.js';
 
 const results = [];
@@ -269,8 +269,10 @@ function testWeather() {
   eq('Wetter: Schnee', rainHint(mk({ 9: 80 }, { 9: 73 }), now).text, 'Ab 9 Uhr Schnee');
   eq('Wetter: Menge zählt auch ohne Wahrscheinlichkeit', rainHint(mk({}, {}, { 12: 0.8 }), now).text, 'Ab 12 Uhr Regen');
   eq('Wetter: Kurzfassung gerundet', nowSummary(mk({}), now), { temp: 5, code: 3, day: true, kind: 'cloud', min: 3, max: 6 });
-  const hrs = hoursFor(mk({}), now);
-  eq('Wetter: Stunden heute ab jetzt, morgen 6–22 alle 2 h', [hrs.today.length, hrs.today[0].hour, hrs.tomorrow.map((r) => r.hour)], [16, 8, [6, 8, 10, 12, 14, 16, 18, 20, 22]]);
+  const days = periodsFor(mk({ 19: 60, 20: 30 }, { 19: 61 }, { 19: 1.2 }), now);
+  eq('Wetter: Abschnitte heute ab jetzt + morgen', days.map((d) => [d.label, d.parts.map((p) => `${p.name} ${p.from}–${p.to}`)]),
+    [['Heute', ['Morgen 8–12', 'Mittag 12–18', 'Abend 18–24']], ['Mittwoch', ['Morgen 6–12', 'Mittag 12–18', 'Abend 18–24']]]);
+  eq('Wetter: Abend mit Regen (höchste %, Menge, Symbol)', (({ prob, mm, wet, kind }) => ({ prob, mm, wet, kind }))(days[0].parts[2]), { prob: 60, mm: 1.2, wet: true, kind: 'rain' });
   eq('Wetter: alte Daten (anderer Tag) → nichts anzeigen', rainHint(mk({}), new Date(2026, 11, 5, 8)), null);
   eq('Wetter: Codes → Text', [describe(0), describe(0, false), describe(61), describe(95)], ['Sonnig', 'Klar', 'Regen', 'Gewitter']);
 }

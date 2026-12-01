@@ -216,28 +216,46 @@ export function nowSummary(data, now = new Date()) {
   };
 }
 
-// Stunden für das Fenster: heute ab jetzt (stündlich), morgen 6–22 Uhr alle 2 Stunden
-export function hoursFor(data, now = new Date()) {
+// Tagesabschnitte fürs Fenster: Morgen 6–12, Mittag 12–18, Abend 18–24 Uhr, für heute (nur was noch kommt, der
+// laufende Abschnitt ab jetzt) und morgen. Pro Abschnitt: Temperatur tief–hoch, höchste Regenwahrscheinlichkeit,
+// Symbol (das häufigste – sobald eine Stunde nass ist, das der nassesten Stunde).
+export const PARTS = [{ name: 'Morgen', from: 6, to: 12 }, { name: 'Mittag', from: 12, to: 18 }, { name: 'Abend', from: 18, to: 24 }];
+
+export function periodsFor(data, now = new Date()) {
   const h = data?.hourly;
-  if (!h?.time) return { today: [], tomorrow: [] };
-  const start = h.time.indexOf(hourKey(now));
-  if (start < 0) return { today: [], tomorrow: [] };
-  const today = h.time[start].slice(0, 10);
-  const row = (i) => ({
-    hour: hourOf(h.time[i]), temp: Math.round(h.temperature_2m[i]), prob: h.precipitation_probability?.[i] ?? null,
-    kind: kindOf(h.weather_code[i], h.is_day?.[i] !== 0), wet: wetAt(h, i),
-  });
-  const out = { today: [], tomorrow: [] };
-  let next = null;
-  for (let i = start; i < h.time.length; i++) {
-    const t = h.time[i];
-    const date = t.slice(0, 10);
-    if (date === today) { out.today.push(row(i)); continue; }
-    next ??= date;
-    if (date !== next) break;
-    if (hourOf(t) >= 6 && hourOf(t) <= 22 && hourOf(t) % 2 === 0) out.tomorrow.push(row(i));
-  }
-  return out;
+  if (!h?.time) return [];
+  const nowKey = hourKey(now);
+  const start = h.time.indexOf(nowKey);
+  if (start < 0) return [];
+  const dates = [...new Set(h.time.map((t) => t.slice(0, 10)))].filter((d) => d >= nowKey.slice(0, 10)).slice(0, 2);
+  return dates.map((date, di) => {
+    const parts = PARTS.map((p) => {
+      const idx = [];
+      for (let i = 0; i < h.time.length; i++) {
+        const t = h.time[i];
+        if (t.slice(0, 10) !== date || hourOf(t) < p.from || hourOf(t) >= p.to || i < start) continue;
+        idx.push(i);
+      }
+      if (!idx.length) return null;
+      const temps = idx.map((i) => h.temperature_2m[i]);
+      const probs = idx.map((i) => h.precipitation_probability?.[i] ?? 0);
+      const wet = idx.filter((i) => wetAt(h, i));
+      let rep;
+      if (wet.length) rep = wet.reduce((x, y) => ((h.precipitation?.[y] ?? 0) + (h.precipitation_probability?.[y] ?? 0) / 100 > (h.precipitation?.[x] ?? 0) + (h.precipitation_probability?.[x] ?? 0) / 100 ? y : x));
+      const kinds = idx.map((i) => kindOf(h.weather_code[i], h.is_day?.[i] !== 0));
+      const count = {};
+      for (const k of kinds) count[k] = (count[k] || 0) + 1;
+      const kind = rep != null ? kindOf(h.weather_code[rep], h.is_day?.[rep] !== 0) : Object.keys(count).sort((x, y) => count[y] - count[x])[0];
+      const mm = idx.reduce((sum, i) => sum + (h.precipitation?.[i] ?? 0), 0);
+      return {
+        name: p.name, from: Math.max(p.from, hourOf(h.time[idx[0]])), to: p.to,
+        min: Math.round(Math.min(...temps)), max: Math.round(Math.max(...temps)),
+        prob: Math.max(...probs), mm: Math.round(mm * 10) / 10, kind, wet: wet.length > 0,
+      };
+    }).filter(Boolean);
+    const label = di === 0 ? 'Heute' : new Intl.DateTimeFormat('de-CH', { weekday: 'long' }).format(new Date(`${date}T12:00`));
+    return { date, label, parts };
+  }).filter((d) => d.parts.length);
 }
 
 // ---------- Symbole ----------

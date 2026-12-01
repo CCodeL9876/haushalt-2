@@ -14,7 +14,7 @@ import { refresh, state, termKey, update } from '../store.js';
 import { personal } from '../personal.js';
 import { currentMember } from '../login.js';
 import { closeSheet, esc, icon, openSheet, safeLink, toast } from '../ui.js';
-import { hasGeo, hoursFor, loadWeather, locate, nowSummary, rainHint, searchPlaces, setPlace, weather, wxIcon } from '../weather.js';
+import { hasGeo, periodsFor, loadWeather, locate, nowSummary, rainHint, searchPlaces, setPlace, weather, wxIcon } from '../weather.js';
 import { addDays, dateKey, fmtShort, holidayName, isoWeek, shopsClosed, todayKey } from '../dates.js';
 import { glutenFree, isStaple, splitIngredient } from '../ingredients.js';
 import { daysLeft, fridgeSorted, isUrgent, leftLabel, removeFridgeItem, setTake, takeToday } from '../fridge.js';
@@ -42,21 +42,26 @@ function weatherLine() {
   return `<button type="button" class="wx-line" data-action="wxOpen" aria-label="${esc(label)}">${chip}${hint ? `<span class="wx-pill ${hint.tone === 'wet' ? 'is-wet' : ''}">${icon(hint.icon === 'snow' ? 'snowflake' : 'umbrella', 'icon-xs')} ${esc(hint.text)}</span><span class="wx-detail">${esc(hint.detail)}</span>` : ''}${!hint && weather.error ? `<span class="wx-detail">${esc(weather.error)}</span>` : ''}</button>`;
 }
 
-function hourCells(rows) {
-  return rows.map((r) => `<div class="wx-h ${r.wet ? 'is-wet' : ''}"><span>${String(r.hour).padStart(2, '0')}</span>${wxIcon(r.kind)}<b>${r.temp}°</b><small>${r.prob != null && r.prob >= 10 ? `${r.prob} %` : '&nbsp;'}</small></div>`).join('');
+// Ein Tagesabschnitt (Morgen/Mittag/Abend): Symbol, Temperatur, Regenwahrscheinlichkeit
+function partCell(p) {
+  const temp = p.min === p.max ? `${p.max}°` : `${p.min}–${p.max}°`;
+  return `<div class="wx-part ${p.wet ? 'is-wet' : ''}">
+    <span class="wx-part-name">${esc(p.name)}<small>${p.from}–${p.to} Uhr</small></span>
+    ${wxIcon(p.kind)}<b>${temp}</b>
+    <span class="wx-part-rain" aria-label="Regenwahrscheinlichkeit ${p.prob} Prozent"><span>${icon('umbrella', 'icon-xs')} ${p.prob} %</span>${p.mm >= 0.1 ? `<small>${String(p.mm).replace('.', ',')} mm</small>` : ''}</span>
+  </div>`;
 }
 
 function openWeather() {
-  const { today, tomorrow } = hoursFor(weather.data);
+  const days = periodsFor(weather.data);
   const hint = rainHint(weather.data);
   const at = weather.data?.at ? new Intl.DateTimeFormat('de-CH', { hour: '2-digit', minute: '2-digit' }).format(weather.data.at) : '';
   openSheet({
     title: weather.loc?.name ? `Wetter · ${weather.loc.name}` : 'Wetter',
     body: `
       ${hint ? `<p class="wx-sheet-hint"><b>${esc(hint.text)}</b> · ${esc(hint.detail)}</p>` : ''}
-      ${today.length ? `<h3 class="wx-sheet-h">Heute</h3><div class="wx-hours">${hourCells(today)}</div>` : ''}
-      ${tomorrow.length ? `<h3 class="wx-sheet-h">Morgen</h3><div class="wx-hours">${hourCells(tomorrow)}</div>` : ''}
-      ${!today.length && !tomorrow.length ? `<p class="muted">${weather.loading ? 'Lädt …' : esc(weather.error || 'Noch keine Vorhersage.')}</p>` : ''}
+      ${days.map((d) => `<h3 class="wx-sheet-h">${esc(d.label)}</h3><div class="wx-parts">${d.parts.map(partCell).join('')}</div>`).join('')}
+      ${!days.length ? `<p class="muted">${weather.loading ? 'Lädt …' : esc(weather.error || 'Noch keine Vorhersage.')}</p>` : ''}
       <p class="wx-source">Vorhersage: MeteoSwiss (ICON-CH) über Open-Meteo${at ? ` · Stand ${at}` : ''}</p>`,
     footer: `<button type="button" class="btn btn-ghost" data-sheet-action="place">${icon('map-pin', 'icon-sm')} Ort ändern</button>`,
     actions: { place() { openPlace(); } },
