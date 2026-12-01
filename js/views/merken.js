@@ -5,7 +5,7 @@
 import { memberById, refresh, uid } from '../store.js';
 import { closeSheet, esc, icon, openSheet, toast, undoRemove } from '../ui.js';
 import { currentMember } from '../login.js';
-import { THEMES, guessTheme, isMerk, looksLikeMerk, merkImg, merkTheme, toMerk, toTodo } from '../merk.js';
+import { THEMES, guessTheme, themeImg, isMerk, looksLikeMerk, merkImg, merkTheme, toMerk, toTodo } from '../merk.js';
 import { SCOPES } from './todo.js';
 
 const OPEN_KEY = 'haushalt.merkOpen';
@@ -165,7 +165,7 @@ function listView(cur) {
 const themePicker = (key) => `
   <div class="field"><span>Bild</span>
     <div class="mk-themes" role="radiogroup" aria-label="Bild">
-      ${THEMES.map((t) => `<label class="mk-theme"><input type="radio" name="theme" value="${t.key}"${t.key === key ? ' checked' : ''}><img src="assets/merk/${t.key}.svg" alt=""><span>${esc(t.label)}</span></label>`).join('')}
+      ${THEMES.map((t) => `<label class="mk-theme"><input type="radio" name="theme" value="${t.key}"${t.key === key ? ' checked' : ''}><img src="${themeImg(t.key)}" alt=""><span>${esc(t.label)}</span></label>`).join('')}
     </div>
   </div>`;
 

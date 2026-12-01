@@ -7,8 +7,8 @@ import { fmtShort } from './dates.js';
 
 export const isMerk = (list) => list?.kind === 'merk';
 
-// Bild zur Liste: feste Themen (assets/merk/<key>.svg). Selbst gewählt (list.theme), sonst am Namen erraten,
-// sonst «Allgemein». Die Bilder lassen sich später durch gerenderte ersetzen (gleicher Name, nur die Endung in merkImg).
+// Bild zur Liste: feste Themen (assets/merk/<key>.jpg, 3D-Bilder in den App-Farben). Selbst gewählt (list.theme),
+// sonst am Namen erraten, sonst «Allgemein».
 export const THEMES = [
   { key: 'geschenke', label: 'Geschenke', emoji: '🎁', re: /geschenk|wunsch|gift|göttikind|geburi/i },
   { key: 'filme', label: 'Filme & Serien', emoji: '🎬', re: /film|serie|kino|netflix/i },
@@ -25,7 +25,8 @@ export const THEMES = [
 ];
 export const guessTheme = (name) => THEMES.find((t) => t.re?.test(name || '')) || THEMES.at(-1);
 export const merkTheme = (list) => THEMES.find((t) => t.key === list?.theme) || guessTheme(list?.name);
-export const merkImg = (list) => `assets/merk/${merkTheme(list).key}.svg`;
+export const themeImg = (key) => `assets/merk/${key}.jpg`;
+export const merkImg = (list) => themeImg(merkTheme(list).key);
 export const merkEmoji = (list) => list?.emoji || merkTheme(list).emoji;
 
 // Felder, die nur ToDos haben

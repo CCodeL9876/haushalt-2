@@ -274,7 +274,7 @@ function testMerk() {
   eq('Vorschlag: mit Datum nicht', looksLikeMerk({ id: 'k', name: 'Filme' }, [...todos, { id: '4', listId: 'k', done: false, due: '2026-12-05' }], now), false);
   eq('Vorschlag: «Bleibt ToDo» blendet aus', looksLikeMerk({ id: 'k', name: 'Filme', keepTodo: true }, todos, now), false);
   eq('Vorschlag: kürzlich abgehakt nicht', looksLikeMerk({ id: 'k', name: 'Filme' }, [...todos, { id: '5', listId: 'k', done: true, doneAt: now - 86400000 }], now), false);
-  eq('Bild am Namen erraten, gewähltes gewinnt', [merkImg({ name: 'Weinkeller' }), merkImg({ name: 'Sonstiges' }), merkImg({ name: 'Filme', theme: 'musik' })], ['assets/merk/weine.svg', 'assets/merk/allgemein.svg', 'assets/merk/musik.svg']);
+  eq('Bild am Namen erraten, gewähltes gewinnt', [merkImg({ name: 'Weinkeller' }), merkImg({ name: 'Sonstiges' }), merkImg({ name: 'Filme', theme: 'musik' })], ['assets/merk/weine.jpg', 'assets/merk/allgemein.jpg', 'assets/merk/musik.jpg']);
   eq('Symbol am Namen erraten', [merkEmoji({ name: 'Geschenkideen' }), merkEmoji({ name: 'Irgendwas' }), merkEmoji({ name: 'X', emoji: '🐱' })], ['🎁', '📌', '🐱']);
 }
 
