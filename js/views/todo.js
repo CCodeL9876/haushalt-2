@@ -153,6 +153,45 @@ function listRow(scope, list, todos, pos = {}) {
     </li>`;
 }
 
+// ---------- Karteikasten: Listen als Karten hintereinander ----------
+// Eine Karte pro Abschnitt ist hochgezogen und zeigt die nächsten drei ToDos; antippen einer anderen zieht diese hoch,
+// ein zweiter Tipp (oder «Alle … öffnen») öffnet die Liste als Pinnwand. Ohne Wahl: die Liste mit dem Dringendsten.
+const karteiPick = { shared: null, personal: null };
+
+function karteiCard(scope, list, todos, up) {
+  const pack = list.kind === 'pack' ? packInfo(list, todos) : null;
+  const items = todos.filter((t) => t.listId === list.id && !t.done).sort(pack ? () => 0 : byOrder);
+  const next = !pack && [...items].sort(byDue).find((t) => t.due && !overdue(t));
+  const late = items.some(overdue);
+  const info = pack ? `🧳 ${pack.text}` : [
+    late ? `${items.filter(overdue).length} überfällig` : '',
+    next ? `nächstes ${dueLabel(next).replace(' · ', ', ').replace(/^(Heute|Morgen)/, (w) => w.toLowerCase())}` : late ? '' : items.length ? 'ohne Datum' : 'Alles erledigt',
+  ].filter(Boolean).join(' · ');
+  const show = items.slice(0, 3);
+  return `
+    <li class="kk-card${up ? ' is-up' : ''}">
+      <button type="button" class="kk-head" data-action="${up ? 'openList' : 'karteiPick'}" data-scope="${scope}" data-id="${esc(list.id)}" aria-expanded="${up}"
+        aria-label="${esc(list.name)}, ${items.length} offen${up ? ' – Liste öffnen' : ' – Vorschau zeigen'}">
+        <span class="kk-text"><strong>${esc(list.name)}</strong><small class="${late ? 'tile-overdue' : ''}">${esc(info)}</small></span>
+        <span class="kk-count">${items.length || icon('check', 'icon-sm')}</span>
+      </button>
+      ${up ? `
+        ${show.length ? `<ol class="kk-peek">${show.map((t) => `<li><span>${esc(t.title)}</span>${t.due && !pack ? `<small class="${overdue(t) ? 'tile-overdue' : ''}">${esc(dueLabel(t).split(' · ')[0])}</small>` : ''}</li>`).join('')}</ol>` : ''}
+        <button type="button" class="kk-go" data-action="openList" data-scope="${scope}" data-id="${esc(list.id)}">${items.length > show.length ? `Alle ${items.length} öffnen` : 'Liste öffnen'} ${icon('right', 'icon-sm')}</button>` : ''}
+    </li>`;
+}
+
+function kartei(scope, lists, todos) {
+  // Dringendste zuerst hochziehen: überfällig, dann frühestes Datum, sonst die erste Liste
+  const urgency = (l) => {
+    const open = todos.filter((t) => t.listId === l.id && !t.done && t.due && l.kind !== 'pack');
+    return open.length ? open.map((t) => t.due).sort()[0] : '9999';
+  };
+  let up = lists.find((l) => l.id === karteiPick[scope]);
+  if (!up) up = [...lists].sort((a, b) => urgency(a).localeCompare(urgency(b)))[0];
+  return `<ul class="kartei kartei-${scope}">${lists.map((l) => karteiCard(scope, l, todos, l === up)).join('')}</ul>`;
+}
+
 function overview() {
   const shared = SCOPES.shared.data();
   const mine = SCOPES.personal.data();
@@ -166,7 +205,9 @@ function overview() {
     <h2 class="section-title">${title}<span class="title-tools">${tools}</span></h2>
     <p class="muted small todo-hint">${icon(scope === 'personal' ? 'lock' : 'users', 'icon-sm')}${arranging === scope ? 'Mit den Pfeilen verschieben, dann „Fertig“' : hint}</p>
     ${lists.length
-      ? `<ul class="list-tiles list-tiles-${scope}">${lists.map((l, n) => listRow(scope, l, d.todos, { first: n === 0, last: n === lists.length - 1 })).join('')}</ul>`
+      ? (arranging === scope
+        ? `<ul class="list-tiles list-tiles-${scope}">${lists.map((l, n) => listRow(scope, l, d.todos, { first: n === 0, last: n === lists.length - 1 })).join('')}</ul>`
+        : kartei(scope, lists, d.todos))
       : `<button type="button" class="todo-empty" data-action="newList" data-scope="${scope}">Noch keine Liste – hier eine anlegen</button>`}`;
   };
   return `
@@ -798,6 +839,10 @@ export default {
     reminder() { openReminder(); },
     arrange(el) {
       arranging = el.dataset.scope || null;
+      refresh();
+    },
+    karteiPick(el) {
+      karteiPick[el.dataset.scope] = el.dataset.id;
       refresh();
     },
     moveList(el) { moveList(el.dataset.scope, el.dataset.id, Number(el.dataset.dir)); },
