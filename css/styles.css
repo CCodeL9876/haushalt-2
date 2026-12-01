@@ -1980,3 +1980,26 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .pic-opt { width: 64px; height: 64px; padding: 0; border: 3px solid transparent; border-radius: 50%; background: none; overflow: hidden; cursor: pointer; }
 .pic-opt img, .pic-opt .avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; font-size: var(--fs-lg); }
 .pic-opt[aria-pressed="true"] { border-color: var(--text); }
+
+/* ---------- Karteikasten-Reiter mit Symbol (js/listicons.js) ---------- */
+/* Karten überlappen wie bisher; der Reiter der nächsten Karte liegt im unteren Rand der vorherigen (darum mehr Platz unten) */
+.kartei .kk-card { padding-bottom: 44px; }
+.kartei .kk-card:first-child { margin-top: 30px; }
+.kartei .kk-card:last-child { padding-bottom: 0; }
+.kartei .kk-card.is-up { padding-bottom: 14px; }
+.kartei .kk-card.is-up + .kk-card { margin-top: 32px; }
+.kk-tab {
+  position: absolute; bottom: 100%; left: calc(14px + var(--tab-x, 0%)); max-width: 46%; height: 26px; padding: 0 11px;
+  display: flex; align-items: center; gap: 5px; border-radius: 11px 11px 0 0; background: var(--kk-bg); color: var(--tile-text);
+  font-size: var(--fs-2xs); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+.kk-tab .icon-xs { flex: none; width: 15px; height: 15px; }
+.head-ic { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 6px; border-radius: 9px; background: var(--tab-active); color: var(--seg-active-text); vertical-align: -5px; }
+.head-ic .icon-sm { width: 17px; height: 17px; }
+.li-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.li-opt { position: relative; display: grid; justify-items: center; gap: 4px; padding: 7px 2px; border: 2px solid transparent; border-radius: 14px; font-size: var(--fs-2xs); font-weight: 700; text-align: center; cursor: pointer; }
+.li-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.li-ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--tab-active); color: var(--seg-active-text); }
+.li-ic .icon { width: 22px; height: 22px; }
+.li-opt:has(input:checked) { border-color: var(--text); background: var(--chip); }
+.li-opt:has(input:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }

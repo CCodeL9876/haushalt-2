@@ -14,6 +14,7 @@ import { avatar, closeSheet, esc, icon, openSheet, toast, undoRemove } from '../
 import { currentMember } from '../login.js';
 import { addDays, dateKey, fmtShort, todayKey } from '../dates.js';
 import { isMerk, toMerk } from '../merk.js';
+import { guessListIcon, listIconKey, listIconPicker, listIconSvg, validIcon } from '../listicons.js';
 import { REPEAT_CHOICES, formatDates, nextDue, parseDates, parseIcs, repeatChoice, repeatFromChoice, repeatLabel } from '../repeat.js';
 
 // Beide Arten gleich behandeln: d = { lists, todos }; Zuweisungen an d.lists/d.todos werden übernommen
@@ -158,7 +159,7 @@ function listRow(scope, list, todos, pos = {}) {
 // ein zweiter Tipp (oder «Alle … öffnen») öffnet die Liste als Pinnwand. Ohne Wahl: die Liste mit dem Dringendsten.
 const karteiPick = { shared: null, personal: null };
 
-function karteiCard(scope, list, todos, up) {
+function karteiCard(scope, list, todos, up, n = 0) {
   const pack = list.kind === 'pack' ? packInfo(list, todos) : null;
   const items = todos.filter((t) => t.listId === list.id && !t.done).sort(pack ? () => 0 : byOrder);
   const next = !pack && [...items].sort(byDue).find((t) => t.due && !overdue(t));
@@ -170,6 +171,7 @@ function karteiCard(scope, list, todos, up) {
   const show = items.slice(0, 3);
   return `
     <li class="kk-card${up ? ' is-up' : ''}">
+      <span class="kk-tab" style="--tab-x:${[0, 30, 58][n % 3]}%" aria-hidden="true">${listIconSvg(listIconKey(list), 'icon-xs')}${esc(list.name)}</span>
       <button type="button" class="kk-head" data-action="${up ? 'openList' : 'karteiPick'}" data-scope="${scope}" data-id="${esc(list.id)}" aria-expanded="${up}"
         aria-label="${esc(list.name)}, ${items.length} offen${up ? ' – Liste öffnen' : ' – Vorschau zeigen'}">
         <span class="kk-text"><strong>${esc(list.name)}</strong><small class="${late ? 'tile-overdue' : ''}">${esc(info)}</small></span>
@@ -189,7 +191,7 @@ function kartei(scope, lists, todos) {
   };
   let up = lists.find((l) => l.id === karteiPick[scope]);
   if (!up) up = [...lists].sort((a, b) => urgency(a).localeCompare(urgency(b)))[0];
-  return `<ul class="kartei kartei-${scope}">${lists.map((l) => karteiCard(scope, l, todos, l === up)).join('')}</ul>`;
+  return `<ul class="kartei kartei-${scope}">${lists.map((l, n) => karteiCard(scope, l, todos, l === up, n)).join('')}</ul>`;
 }
 
 function overview() {
@@ -225,6 +227,7 @@ function overview() {
 
 // Neue Liste: Name abfragen, dann gleich öffnen
 function newList(scope) {
+  let iconPicked = false;
   const form = openSheet({
     title: scope === 'personal' ? 'Neue persönliche Liste' : 'Neue geteilte Liste',
     body: `
@@ -236,6 +239,7 @@ function newList(scope) {
         <label class="seg-btn"><input type="radio" name="kind" value="todo" checked>${icon('check', 'icon-sm')} ToDo</label>
         <label class="seg-btn"><input type="radio" name="kind" value="pack">🧳 Packliste</label>
       </div>
+      <div class="icon-new">${listIconPicker('liste')}</div>
       <div class="pack-new" hidden>
         <p class="muted small" style="margin:-4px 0 12px">Gepacktes bleibt sichtbar, nach Kategorien, mit „Neu packen“ für die nächste Reise.</p>
         ${packPicker()}
@@ -243,7 +247,11 @@ function newList(scope) {
     submitLabel: 'Anlegen',
     actions: {
       change(el, f) {
-        if (el.name === 'kind') f.querySelector('.pack-new').hidden = el.value !== 'pack';
+        if (el.name === 'kind') {
+          f.querySelector('.pack-new').hidden = el.value !== 'pack';
+          f.querySelector('.icon-new').hidden = el.value === 'pack';
+        }
+        if (el.name === 'icon') iconPicked = true;
         packPickerActions.change(el, f);
       },
       days: packPickerActions.days,
@@ -254,13 +262,14 @@ function newList(scope) {
       if (!name) return false;
       const id = uid();
       const pack = data.get('kind') === 'pack';
+      const iconKey = !pack && (iconPicked ? validIcon(data.get('icon')) : guessListIcon(name).key);
       const items = pack ? combinedItems(data.get('template'), data.getAll('addon')) : [];
       const days = Math.min(90, Math.max(0, Math.round(Number(data.get('days')) || 0)));
       setOpen({ scope, id }); // gleich die neue Liste zeigen
       SCOPES[scope].change((d) => {
         // ans Ende der selbst gewählten Reihenfolge
         const max = Math.max(-1, ...d.lists.map((l) => (Number.isFinite(l.order) ? l.order : -1)));
-        d.lists.push({ id, name: name.slice(0, 60), createdAt: Date.now(), ...(max >= 0 ? { order: max + 1 } : {}), ...(pack ? { kind: 'pack', days } : {}) });
+        d.lists.push({ id, name: name.slice(0, 60), createdAt: Date.now(), ...(max >= 0 ? { order: max + 1 } : {}), ...(pack ? { kind: 'pack', days } : {}), ...(iconKey ? { icon: iconKey } : {}) });
         if (items.length) d.todos.push(...fromTemplate({ items }, id));
       });
       window.scrollTo(0, 0);
@@ -268,6 +277,10 @@ function newList(scope) {
     },
   });
   packPickerActions.init(form);
+  // Name tippen → Symbol mitwählen, bis selbst eines angetippt wurde
+  form.elements.name.addEventListener('input', () => {
+    if (!iconPicked) form.querySelector(`input[name="icon"][value="${guessListIcon(form.elements.name.value).key}"]`).checked = true;
+  });
   form.elements.name.focus();
 }
 
@@ -433,7 +446,7 @@ function listView(scope, list, d) {
     <div class="todo-head">
       <button type="button" class="icon-btn" data-action="back" aria-label="Zurück zu allen Listen">${icon('left')}</button>
       <div class="todo-head-title">
-        <strong>${esc(list.name)}</strong>
+        <strong><span class="head-ic">${listIconSvg(listIconKey(list), 'icon-sm')}</span>${esc(list.name)}</strong>
         <small class="muted">${scope === 'personal' ? `${icon('lock', 'icon-xs')} Nur für mich` : `${icon('users', 'icon-xs')} Geteilt`}${list.kind === 'pack' ? ' · 🧳 Packliste' : ''}</small>
       </div>
       <button type="button" class="icon-btn" data-action="editList" aria-label="Liste umbenennen oder löschen">${icon('settings')}</button>
@@ -709,6 +722,7 @@ function editList(cur) {
         </div>
         <p class="muted small" style="margin:6px 0 0">Dazunehmen ergänzt nur, was noch fehlt. Eigene Vorlagen gelten für den ganzen Haushalt.</p>
       </div>` : `
+      ${listIconPicker(listIconKey(list))}
       <div class="field"><span>Art</span>
         <div class="seg seg-wide" role="radiogroup" aria-label="Listenart">
           <label class="seg-btn"><input type="radio" name="kind" value="todo" checked>${icon('check', 'icon-sm')} ToDo</label>
@@ -730,6 +744,7 @@ function editList(cur) {
         if (!l) return;
         l.name = name.slice(0, 60);
         if (l.kind === 'pack') l.days = Math.min(90, Math.max(0, Math.round(Number(data.get('days')) || 0)));
+        if (!l.kind && validIcon(data.get('icon'))) l.icon = validIcon(data.get('icon'));
         if (!l.kind && data.get('kind') === 'merk') toMerk(d, l.id);
       });
       if (!list.kind && data.get('kind') === 'merk') {

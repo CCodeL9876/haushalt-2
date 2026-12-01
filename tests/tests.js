@@ -10,6 +10,7 @@ import { loadMystrom, mystrom, mystromAvailable, mystromDevice, setMystrom } fro
 import { fridgeMatch, pickMenus } from '../js/menuroll.js';
 import { donutSvg } from '../js/donut.js';
 import { describe, nowSummary, periodsFor, rainHint } from '../js/weather.js';
+import { listIconKey } from '../js/listicons.js';
 import { looksLikeMerk, merkEmoji, merkImg, toMerk, toTodo } from '../js/merk.js';
 import { addMonths, billInMonth, curMonth, monthSums, setPaidBy, untilSums, updatePlan, useShared } from '../js/planung.js';
 
@@ -274,6 +275,7 @@ function testMerk() {
   eq('Vorschlag: mit Datum nicht', looksLikeMerk({ id: 'k', name: 'Filme' }, [...todos, { id: '4', listId: 'k', done: false, due: '2026-12-05' }], now), false);
   eq('Vorschlag: «Bleibt ToDo» blendet aus', looksLikeMerk({ id: 'k', name: 'Filme', keepTodo: true }, todos, now), false);
   eq('Vorschlag: kürzlich abgehakt nicht', looksLikeMerk({ id: 'k', name: 'Filme' }, [...todos, { id: '5', listId: 'k', done: true, doneAt: now - 86400000 }], now), false);
+  eq('Listen-Symbol: am Namen erraten, gewähltes gewinnt, Packliste Flieger', [listIconKey({ name: 'Velo-Service' }), listIconKey({ name: 'Diverses' }), listIconKey({ name: 'Garten', icon: 'tier' }), listIconKey({ name: 'Mallorca', kind: 'pack' })], ['velo', 'liste', 'tier', 'reise']);
   eq('Bild am Namen erraten, gewähltes gewinnt', [merkImg({ name: 'Weinkeller' }), merkImg({ name: 'Sonstiges' }), merkImg({ name: 'Filme', theme: 'musik' })], ['assets/merk/weine.jpg', 'assets/merk/allgemein.jpg', 'assets/merk/musik.jpg']);
   eq('Symbol am Namen erraten', [merkEmoji({ name: 'Geschenkideen' }), merkEmoji({ name: 'Irgendwas' }), merkEmoji({ name: 'X', emoji: '🐱' })], ['🎁', '📌', '🐱']);
 }
