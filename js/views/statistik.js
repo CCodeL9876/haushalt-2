@@ -3,7 +3,7 @@
 // dem Umbenennen –, frei eingetragene über den Namen (Gross/Klein egal).
 
 import { refresh, state } from '../store.js';
-import { esc } from '../ui.js';
+import { esc, icon } from '../ui.js';
 import { addDays, dateKey, fmtShort, parseKey, todayKey } from '../dates.js';
 import { mealTitle } from './wochenplan.js';
 
@@ -80,10 +80,10 @@ export default {
       <div class="seg" role="group" aria-label="Zeitraum">
         ${RANGES.map((r) => `<button type="button" class="seg-btn" data-action="statRange" data-range="${esc(r.id)}" aria-pressed="${r.id === rangeId}">${r.label}</button>`).join('')}
       </div>
-      <div class="stat-tiles">
+      ${meals ? `<div class="stat-tiles">
         <div class="card stat-tile"><span class="stat-number">${meals}</span><span class="muted small">Mahlzeiten geplant und gegessen</span></div>
         <div class="card stat-tile"><span class="stat-number">${rows.length}</span><span class="muted small">verschiedene Gerichte</span></div>
-      </div>
+      </div>` : ''}
       ${rows.length ? `
         <h2 class="section-title">Am häufigsten</h2>
         <ol class="card stat-list" aria-label="Gerichte nach Anzahl">
@@ -95,7 +95,12 @@ export default {
             </li>`).join('')}
         </ol>
         ${rest > 0 ? `<p class="muted small" style="margin:6px 4px 0">… und ${rest} weitere Gerichte je ${rows[MAX_ROWS].count === 1 ? 'einmal' : 'seltener'}.</p>` : ''}`
-        : `<div class="empty"><strong>Noch nichts gezählt</strong>Sobald im Wochenplan Gerichte an vergangenen Tagen stehen, erscheinen sie hier.</div>`}
+        : `<div class="empty-card">
+            <span class="empty-ic" aria-hidden="true">${icon('chart')}</span>
+            <strong>Noch nichts gezählt</strong>
+            <span>Hier seht ihr später, was ihr am häufigsten esst und was schon lange nicht mehr auf dem Tisch war. Gezählt wird, was im Wochenplan an vergangenen Tagen steht.</span>
+            <a class="btn btn-primary" href="#woche">${icon('calendar', 'icon-sm')} Zum Wochenplan</a>
+          </div>`}
       ${old.length ? `
         <h2 class="section-title">Länger nicht mehr gegessen</h2>
         <ul class="list">${old.map((o) => `

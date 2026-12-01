@@ -293,6 +293,8 @@ export default {
   render() {
     const monday = addDays(startOfWeek(new Date()), weekOffset * 7);
     const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+    // Ganze Woche ohne Eintrag: oben ein Einstieg statt sieben gleicher «Noch nichts geplant»
+    const weekEmpty = days.every((d) => { const p = state.plan[dateKey(d)]; return !p?.abend && !p?.mittag; });
     const today = todayKey();
     return `
       ${fridgeHint()}
@@ -304,6 +306,11 @@ export default {
         </div>
         <button type="button" class="icon-btn" data-action="week" data-step="1" aria-label="Nächste Woche">${icon('right')}</button>
       </div>
+      ${weekEmpty && rollDays().length ? `<div class="week-empty">
+        <span class="week-empty-ic" aria-hidden="true">${icon('dice')}</span>
+        <span class="week-empty-text"><strong>Diese Woche ist noch leer</strong>Die App füllt freie Abende aus euren Menüideen – oder tippt einen Tag an und tragt selbst ein.</span>
+        <button type="button" class="btn btn-primary btn-block" data-action="rollWeek">${icon('dice', 'icon-sm')} Freie Abende auswürfeln</button>
+      </div>` : ''}
       ${weekOffset ? `<p style="text-align:center;margin:-4px 0 10px"><button type="button" class="btn btn-ghost btn-sm" data-action="week" data-step="0">Zu dieser Woche</button></p>` : ''}
       ${days.map((d) => {
         const key = dateKey(d);
@@ -336,8 +343,8 @@ export default {
             </div>
           </section>`;
       }).join('')}
-      ${rollDays().length ? `<button type="button" class="btn btn-block week-dice" data-action="rollWeek">${icon('dice', 'icon-sm')} ${weekDays().some((k) => rerollable(state.plan[k]?.abend)) ? 'Nochmals würfeln' : 'Freie Abende auswürfeln'}</button>` : ''}
-      <button type="button" class="btn btn-block week-shop" data-action="shopWeek">${icon('cart', 'icon-sm')} Zutaten der Woche einkaufen</button>`;
+      ${rollDays().length && !weekEmpty ? `<button type="button" class="btn btn-block week-dice" data-action="rollWeek">${icon('dice', 'icon-sm')} ${weekDays().some((k) => rerollable(state.plan[k]?.abend)) ? 'Nochmals würfeln' : 'Freie Abende auswürfeln'}</button>` : ''}
+      ${weekEmpty ? '' : `<button type="button" class="btn btn-block week-shop" data-action="shopWeek">${icon('cart', 'icon-sm')} Zutaten der Woche einkaufen</button>`}`;
   },
 
   actions: {

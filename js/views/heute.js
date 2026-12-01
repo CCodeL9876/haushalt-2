@@ -283,7 +283,7 @@ function wasteTile() {
   const next = nextPickups(today);
   const last = lastPickup();
   const renew = !next.length || (last && last <= dateKey(addDays(new Date(), 31)));
-  const note = renew ? `<span class="waste-note">${next.length ? 'Kalender endet bald – ' : 'Keine Termine mehr – '}neue Datei der Gemeinde einlesen</span>` : '';
+  const note = renew ? `<button type="button" class="waste-note" data-action="waste">${icon('calendar', 'icon-xs')}<span>${next.length ? 'Kalender endet bald – ' : 'Keine Termine mehr – '}neue Datei der Gemeinde einlesen</span>${icon('right', 'icon-xs')}</button>` : '';
   if (!next.length) {
     return `<button type="button" class="tile tile-auto wide" data-action="waste"><h3>Abfuhr</h3>${note}</button>`;
   }

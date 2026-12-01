@@ -1,4 +1,4 @@
-// Zuhause: Geräte, Abfuhr und Dokumente.
+// Zuhause: Geräte und Abfuhr (Dokumente folgen).
 // Geräte: für den ganzen Haushalt in state.settings.devices = [{ id, name, room, kind }] (eigene Zeile, js/store.js),
 // unter «Einrichten» anpassbar. Ohne Eintrag gelten die Beispielgeräte unten.
 // Schalten über Apple-Kurzbefehle: pro Gerät ein Kurzbefehl, nur auf diesem iPhone (die Namen können je Handy anders
@@ -6,7 +6,7 @@
 // was auf diesem iPhone zuletzt getippt wurde.
 // myStrom: Ist einem Gerät ein myStrom-Gerät zugeordnet (mystromId), zeigt die Kachel den echten Zustand und die Watt
 // aus der myStrom-Cloud und schaltet direkt darüber (js/mystrom.js, Supabase-Funktion „mystrom“).
-// Dokumente: Platzhalter für die geteilten iCloud-Ordner.
+// Dokumente: die geteilten iCloud-Ordner kommen später (vorher kein Platzhalter).
 
 import { refresh, state, uid, update } from '../store.js';
 import { esc, icon, openSheet, toast } from '../ui.js';
@@ -33,6 +33,9 @@ const kindOf = (d) => KINDS[d.kind] || KINDS.plug;
 
 // Pro iPhone: zuletzt getippter Zustand und Kurzbefehl je Gerät
 const STATE_KEY = 'haushalt.devices';
+// Kurzbefehl-Hinweis: einmal gelesen und weggetippt, bleibt er auf diesem iPhone weg
+const HINT_KEY = 'haushalt.homeHintSeen';
+const hintSeen = () => { try { return localStorage.getItem(HINT_KEY) === '1'; } catch { return false; } };
 const SHORTCUT_KEY = 'haushalt.shortcuts';
 const readJson = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; } };
 const saveJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* privates Fenster */ } };
@@ -163,17 +166,17 @@ export default {
         ${rooms.map((r) => `<button type="button" class="home-chip" data-action="room" data-room="${esc(r)}" aria-pressed="${r === room}">${esc(r)}</button>`).join('')}
       </div>` : ''}
       <h2 class="section-title">Geräte ${onCount ? `<span class="muted small" style="font-weight:600">${onCount} an</span>` : ''}<button type="button" class="btn btn-sm" data-action="setupDevices">${icon('settings', 'icon-sm')} Einrichten</button></h2>
-      ${all.length && linked === all.length ? '' : `<p class="home-preview">${icon('bolt', 'icon-sm')}<span>${linked ? 'Geräte mit Kurzbefehl schalten wirklich, die übrigen zeigen nur an.' : 'Unter «Einrichten» Geräte anpassen und pro Gerät einen Apple-Kurzbefehl hinterlegen – dann schaltet Antippen wirklich.'} An/Aus zeigt, was auf diesem iPhone zuletzt getippt wurde.</span></p>`}
+      ${(all.length && linked === all.length) || hintSeen() ? '' : `<p class="home-preview">${icon('bolt', 'icon-sm')}<span>${linked ? 'Geräte mit Kurzbefehl schalten wirklich, die übrigen zeigen nur an.' : 'Unter «Einrichten» Geräte anpassen und pro Gerät einen Apple-Kurzbefehl hinterlegen – dann schaltet Antippen wirklich.'} An/Aus zeigt, was auf diesem iPhone zuletzt getippt wurde.</span><button type="button" class="hint-close" data-action="hideHint" aria-label="Hinweis ausblenden">${icon('x', 'icon-sm')}</button></p>`}
       ${mystrom.error && all.some((d) => d.mystromId) ? `<p class="home-preview">${icon('warning', 'icon-sm')}<span>${esc(mystrom.error)}</span></p>` : ''}
       ${shown.length ? `<div class="dev-grid">${shown.map(deviceHtml).join('')}</div>` : '<p class="empty">Noch keine Geräte – unter «Einrichten» hinzufügen.</p>'}
       <h2 class="section-title">Abfall</h2>
-      ${wasteHtml()}
-      <h2 class="section-title">Dokumente</h2>
-      <div class="docs-ph">${icon('folder')}<span><b>iCloud-Ordner</b><small>Platzhalter – hier kommen eure geteilten Ordner hin (Versicherungen, Mietvertrag, Garantien, Steuern).</small></span></div>`;
+      ${wasteHtml()}`;
+      // Dokumente (iCloud-Ordner) erscheinen erst, wenn es die Funktion gibt
   },
 
   actions: {
     room(el) { room = el.dataset.room; refresh(); },
+    hideHint() { try { localStorage.setItem(HINT_KEY, '1'); } catch { /* privates Fenster */ } refresh(); },
     toggleDevice(el) {
       const id = el.dataset.id;
       const conf = devices().find((d) => d.id === id);

@@ -242,8 +242,8 @@ function entryRow(e, p, after) {
     pay ? `${name(e.payerId)} → ${name(e.splitIds?.[0])}` : `${name(e.payerId)} bezahlt`,
     shareLabel(e),
     e.method,
-  ].filter(Boolean).join(' · ');
-  let right = `<span class="list-value">${money(e.amount)}</span>`;
+  ].filter(Boolean).map((x) => (totalShown ? x : x.replace(/ von .*$/, ''))).join(' · '); // verdeckt: «Hälfte von CHF …» → «Hälfte»
+  let right = `<span class="list-value">${total(e.amount)}</span>`;
   if (p) {
     // Betrag, um den sich die Schuld verändert (Rückzahlung: der Betrag, Rechnung: der Anteil der anderen),
     // darunter in Worten, wer danach wem schuldet – unabhängig davon, wer gerade Schulden hat
@@ -251,7 +251,7 @@ function entryRow(e, p, after) {
     const [a, b] = [p.creditor, p.debtor];
     const owes = after > 0 ? b.name : a.name;
     right = `<span class="ledger-value">
-      <span class="${pay ? 'ledger-pay' : ''}">${money(d)}</span>
+      <span class="${pay ? 'ledger-pay' : ''}">${total(d)}</span>
       <small class="muted">${after === 0 ? 'quitt' : `${esc(owes)} schuldet ${total(Math.abs(after))}`}</small>
     </span>`;
   }
@@ -265,7 +265,7 @@ function entryRow(e, p, after) {
     </li>`;
 }
 
-// Gesamtstand verdeckt („CHF *****“), bis man ihn antippt – auf den ersten Blick soll er nicht zu sehen sein.
+// Alle Beträge verdeckt („CHF *****“), bis man den Gesamtstand antippt – auf den ersten Blick soll nichts zu sehen sein.
 // Wieder verdeckt, sobald man die Abrechnung verlässt oder die App in den Hintergrund geht.
 let totalShown = false;
 const hiddenMoney = () => `${state.settings.currency} *****`;

@@ -2011,3 +2011,32 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .li-ic .icon { width: 22px; height: 22px; }
 .li-opt:has(input:checked) { border-color: var(--text); background: var(--chip); }
 .li-opt:has(input:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
+
+/* ---------- Leerzustände und Hinweise (Statistik, Kühlschrank, Woche, Zuhause, Abfuhr) ---------- */
+.empty-card {
+  display: grid; justify-items: center; gap: 8px; margin: 8px 0 18px; padding: 26px 20px 22px; border-radius: var(--radius);
+  background: var(--card); text-align: center; color: var(--text-soft); font-size: var(--fs-sm); line-height: 1.45;
+}
+.empty-card strong { color: var(--text); font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.01em; }
+.empty-card > span:not(.empty-ic) { max-width: 34ch; text-wrap: pretty; }
+.empty-card .btn { margin-top: 6px; }
+.empty-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: var(--tab-active); color: var(--seg-active-text); }
+.empty-ic .icon { width: 28px; height: 28px; }
+.week-empty {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; align-items: center; margin: 0 0 14px; padding: 16px;
+  border-radius: var(--radius); background: var(--tab-active); color: var(--seg-active-text);
+}
+.week-empty-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; background: var(--accent); color: var(--on-accent); }
+.week-empty-text { font-size: var(--fs-sm); line-height: 1.4; opacity: 0.92; }
+.week-empty-text strong { display: block; font-size: var(--fs-lg); font-weight: 800; opacity: 1; }
+.week-empty .btn { grid-column: 1 / -1; }
+.fridge-note { margin: 14px 4px 0; font-size: var(--fs-xs); color: var(--muted); }
+.fridge-note summary { cursor: pointer; font-weight: 700; color: var(--text-soft); list-style: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.fridge-note summary::-webkit-details-marker { display: none; }
+.fridge-note summary::before { content: "+"; font-weight: 800; }
+.fridge-note[open] summary::before { content: "–"; }
+.fridge-note p { margin: 0 0 4px; line-height: 1.45; }
+.home-preview { position: relative; padding-right: 44px; }
+.hint-close { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--text-soft); }
+button.waste-note { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 4px; border: 0; background: none; text-align: left; font: inherit; font-size: var(--fs-xs); font-weight: 650; color: var(--text-soft); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+button.waste-note .icon-xs { flex: none; }

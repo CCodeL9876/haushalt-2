@@ -116,8 +116,15 @@ export default {
       <div class="suggest" id="fridge-suggest" aria-label="Vorschläge – antippen legt den Rest in den Kühlschrank">${suggestHtml()}</div>
       ${items.length
         ? `<ul class="list fridge-list">${items.map(item).join('')}</ul>`
-        : `<div class="empty"><strong>Nichts vermerkt</strong>Bleibt etwas übrig, z. B. Pesto, hier eintragen – oder im Wochenplan beim Gericht „Reste in den Kühlschrank“.</div>`}
-      <p class="muted small fridge-note">Die App schlägt vor, wie lange etwas gekühlt hält (offen oder gekocht, vorsichtig gerechnet). Im Zweifel anschauen und riechen. Abhaken, wenn es aufgebraucht ist.</p>`;
+        : `<div class="empty-card">
+            <span class="empty-ic" aria-hidden="true">${icon('leftovers')}</span>
+            <strong>Kühlschrank ist leer</strong>
+            <span>Bleibt etwas übrig, oben eintragen oder im Wochenplan beim Gericht «Reste in den Kühlschrank» antippen. Die App erinnert, bevor es schlecht wird.</span>
+          </div>`}
+      <details class="fridge-note">
+        <summary>Wie lange hält was?</summary>
+        <p>Die App schlägt vor, wie lange etwas gekühlt hält (offen oder gekocht, vorsichtig gerechnet). Im Zweifel anschauen und riechen. Abhaken, wenn es aufgebraucht ist.</p>
+      </details>`;
   },
 
   input: {
