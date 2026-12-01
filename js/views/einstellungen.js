@@ -13,6 +13,7 @@ import { allCalendars, calendarsAvailable, homeHidden, openCalendars, setHomeHid
 import { addons, openTemplates, templates } from '../packliste.js';
 import { wipePlan } from '../planung.js';
 import { avatar, closeSheet, esc, icon, openSheet, toast } from '../ui.js';
+import { replayIntro } from '../intro.js';
 import { todayKey } from '../dates.js';
 import { addMember, currentMember } from '../login.js';
 import { currentSubscription, disablePush, enablePush, isIos, isStandalone, permission, pushConfigured, pushSupported, testPush } from '../push.js';
@@ -122,6 +123,7 @@ function mainPage() {
       <div class="set-row set-row-seg"><span class="set-ic">${icon('bulb', 'icon-sm')}</span>
         <div class="seg seg-wide theme-seg" role="group" aria-label="Hell oder dunkel">${themeHtml()}</div></div>
       ${row('home', 'App-Symbol', 'page', esc(label(APP_ICONS, currentIcon())), ' data-page="symbol"')}
+      ${row('star', 'Auftakt ansehen', 'intro', 'einmal pro Tag')}
       ${row('sparkles', 'Beim Abhaken', 'page', esc(celebrateMode() === 'off' ? 'aus' : `${label(STYLES, celebrateStyle())}${celebrateMode() === 'all' ? ` · ${label(SOUNDS, celebrateSound())}` : ''}`), ' data-page="abhaken"')}`,
     `<span class="theme-hint">${currentTheme() === 'auto' ? 'Auto folgt der Einstellung des iPhones.' : 'Gilt immer, unabhängig vom iPhone.'}</span>`),
     group(`Startseite ${ONLY_HERE}`, [
@@ -204,6 +206,7 @@ export function openSettings(page = 'main') {
     body: sub ? `<div class="set-sub">${sub[1]}</div>` : `<div class="set">${mainPage()}</div>`,
     actions: {
       page(btn) { openSettings(btn.dataset.page); },
+      intro() { closeSheet(); setTimeout(replayIntro, 250); },
       back() { openSettings(); },
       async pushOn(btn) {
         btn.disabled = true;
