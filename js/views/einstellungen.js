@@ -1,4 +1,5 @@
-// Fenster „App-Einstellungen“ (Knopf oben rechts): Personen, Zugang (Link, Code), Mitteilungen, Hell/Dunkel, Kalender, Währung, Kategorien, Sicherung.
+// Fenster „App-Einstellungen“ (Knopf oben rechts): Liste nach Themen (Haushalt, Darstellung, Startseite, Listen, Geld,
+// Daten) mit Unterseiten im selben Fenster.
 
 import { changeCode, refresh, replaceAll, resetAll, session, state, update } from '../store.js';
 import { personal, updatePersonal } from '../personal.js';
@@ -42,7 +43,7 @@ function applyTheme(mode) {
 }
 const themeHtml = () => {
   const cur = currentTheme();
-  return [['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([id, label]) => `
+  return [['auto', 'Auto'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([id, label]) => `
     <button type="button" class="seg-btn" data-sheet-action="theme" data-id="${id}" aria-pressed="${id === cur}">${label}</button>`).join('');
 };
 
@@ -93,107 +94,117 @@ async function fillPush(box) {
   box.innerHTML = html;
 }
 
-let boxNo = 0;
-const box = (title, inner) => `<section class="settings-box tile-${(boxNo++ % 3) + 1}"><h3 class="settings-group">${title}</h3>${inner}</section>`;
+// ---------- Aufbau: Liste wie in den iPhone-Einstellungen ----------
+// Gruppen nach Thema, jede Zeile zeigt rechts den aktuellen Wert. Einfaches (Hell/Dunkel, Startseite) direkt in der
+// Liste, alles Weitere als Unterseite im selben Fenster («‹ Einstellungen» führt zurück).
+const ONLY_HERE = '<small>· dieses iPhone</small>';
+const group = (title, rows, foot = '') => `<section class="set-group"><h3 class="set-gh">${title}</h3><div class="set-grp">${rows}</div>${foot ? `<p class="set-foot">${foot}</p>` : ''}</section>`;
+const row = (ic, label, action, value = '', extra = '') => `<button type="button" class="set-row" data-sheet-action="${action}"${extra}>
+  <span class="set-ic">${icon(ic, 'icon-sm')}</span><span class="set-lb">${label}</span>${value ? `<span class="set-val">${value}</span>` : ''}${icon('right', 'icon-sm')}</button>`;
+const toggleRow = (ic, label, key, note = '') => `<label class="set-row">
+  <span class="set-ic">${icon(ic, 'icon-sm')}</span><span class="set-lb">${label}${note ? `<small>${note}</small>` : ''}</span>
+  <input type="checkbox" class="set-switch" data-home="${key}" ${homeHidden(key) ? '' : 'checked'}></label>`;
+const back = '<button type="button" class="set-back" data-sheet-action="back">' + icon('left', 'icon-sm') + ' Einstellungen</button>';
+const label = (list, id) => list.find(([k]) => k === id)?.[1] || '';
+const currentIcon = () => { try { return localStorage.getItem(ICON_KEY) || 'huesli'; } catch { return 'huesli'; } };
 
-export function openSettings() {
-  boxNo = 0;
+function mainPage() {
+  const shared = session.mode === 'shared';
+  const names = state.members.map((m) => m.name).join(', ');
+  const kinds = wasteKinds();
+  return [
+    group('Haushalt', [
+      row('users', 'Personen', 'page', esc(names || 'noch niemand'), ' data-page="personen"'),
+      shared ? row('link', 'Zugang und Link', 'page', '', ' data-page="zugang"') : '',
+      shared && pushConfigured() ? row('bell', 'Mitteilungen', 'page', '', ' data-page="push"') : '',
+    ].join('')),
+    group(`Darstellung ${ONLY_HERE}`, `
+      <div class="set-row set-row-seg"><span class="set-ic">${icon('bulb', 'icon-sm')}</span>
+        <div class="seg seg-wide theme-seg" role="group" aria-label="Hell oder dunkel">${themeHtml()}</div></div>
+      ${row('home', 'App-Symbol', 'page', esc(label(APP_ICONS, currentIcon())), ' data-page="symbol"')}
+      ${row('sparkles', 'Beim Abhaken', 'page', esc(celebrateMode() === 'off' ? 'aus' : `${label(STYLES, celebrateStyle())}${celebrateMode() === 'all' ? ` · ${label(SOUNDS, celebrateSound())}` : ''}`), ' data-page="abhaken"')}`,
+    `<span class="theme-hint">${currentTheme() === 'auto' ? 'Auto folgt der Einstellung des iPhones.' : 'Gilt immer, unabhängig vom iPhone.'}</span>`),
+    group(`Startseite ${ONLY_HERE}`, [
+      toggleRow('calendarCheck', '«Dein Tag» zeigen', 'day', 'Termine und ToDos mit Uhrzeit'),
+      allCalendars().some((c) => c.small) || homeHidden('sport') ? toggleRow('trophy', '«Sport diese Woche» zeigen', 'sport') : '',
+      calendarsAvailable() ? row('calendar', 'Kalender', 'calendars', allCalendars().length ? String(allCalendars().length) : '') : '',
+      row('trash', 'Abfuhrkalender', 'waste', esc(kinds.length ? kinds.map((k) => k.short).join(', ') : 'einlesen')),
+    ].join('')),
+    group('Listen', [
+      row('cart', 'Einkaufsbegriffe', 'terms', String(state.terms.length)),
+      row('sort', 'Reihenfolge im Laden', 'page', '', ' data-page="laden"'),
+      row('card', 'Kundenkarten', 'cards', `${cards().length} ${icon('lock', 'icon-xs')}`),
+      row('bag', 'Packlisten-Vorlagen', 'packTemplates', String(templates().length + addons().length)),
+    ].join('')),
+    group('Geld', row('wallet', 'Währung und Zahlungsarten', 'page', esc([state.settings.currency, (state.settings.methods || []).slice(0, 2).join(', ')].filter(Boolean).join(' · ')), ' data-page="geld"')),
+    group('Daten', `
+      ${row('lock', 'Sicherung erstellen', 'export')}
+      <label class="set-row"><span class="set-ic">${icon('folder', 'icon-sm')}</span><span class="set-lb">Sicherung einspielen</span>${icon('right', 'icon-sm')}<input type="file" name="import" accept="application/json,.json" hidden></label>
+      <button type="button" class="set-row" data-sheet-action="reloadApp"><span class="set-ic">${icon('refresh', 'icon-sm')}</span><span class="set-lb">App aktualisieren</span></button>
+      ${session.mode === 'local' ? '<button type="button" class="set-row set-danger" data-sheet-action="reset"><span class="set-lb">Alles zurücksetzen</span></button>' : ''}`,
+    `${shared ? 'Gemeinsam gespeichert für alle im Haushalt. Einspielen ersetzt die Daten für alle.' : 'Ohne Anmeldung nur auf diesem Gerät gespeichert.'}
+      Erledigte ToDos und Einkäufe werden nach ${DONE_DAYS} Tagen gelöscht, Abrechnungs-Einträge nach ${LEDGER_MONTHS} Monaten, wenn ihr danach quitt wart.`),
+  ].join('');
+}
+
+// Unterseiten: [Titel, Inhalt]
+const SUB = {
+  personen: () => ['Personen', `${back}
+    ${state.members.length ? `<ul class="list set-list">${state.members.map((m) => `
+      <li>${avatar(m)}<span class="list-main">${esc(m.name)}</span>
+        <button type="button" class="icon-btn" data-sheet-action="removeMember" data-id="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">${icon('trash', 'icon-sm')}</button>
+      </li>`).join('')}</ul>` : ''}
+    <div class="add-row">
+      <input class="input" name="member" placeholder="Name" autocomplete="off" enterkeyhint="done" aria-label="Neue Person">
+      <button type="button" class="btn btn-primary" data-sheet-action="addMember" aria-label="Person hinzufügen">${icon('plus')}</button>
+    </div>
+    <p class="set-foot">Personen gelten für alle im Haushalt, z. B. bei «Bezahlt von» und «Für wen?».</p>`],
+  zugang: () => ['Zugang und Link', `${back}
+    <p class="set-text">Wer dazukommen soll, braucht den Link und den Zugangscode. Gebt den Code separat weiter.</p>
+    <div class="row">
+      <button type="button" class="btn" data-sheet-action="share">${icon('link', 'icon-sm')} Link teilen</button>
+      <button type="button" class="btn" data-sheet-action="code">${icon('lock', 'icon-sm')} Code ändern</button>
+    </div>`],
+  push: () => ['Mitteilungen', `${back}
+    <p class="set-text">Für Reste im Kühlschrank, ToDo-Erinnerungen und wenn dir jemand ein ToDo zuweist. Gilt nur für dieses iPhone.</p>
+    <div class="push-box"></div>`],
+  symbol: () => ['App-Symbol', `${back}
+    <div class="icon-grid">${appIconHtml()}</div>
+    <p class="set-foot">Das iPhone übernimmt ein neues Symbol erst, wenn die App vom Home-Bildschirm entfernt und über «Teilen → Zum Home-Bildschirm» neu hinzugefügt wird. Die Daten bleiben dabei erhalten.</p>`],
+  abhaken: () => ['Beim Abhaken', `${back}
+    <div class="field"><span>Effekt</span>
+      <div class="seg seg-wide celebrate-seg" role="group" aria-label="Beim Abhaken">${CELEBRATE_CHOICES.map(([id, l]) => `
+        <button type="button" class="seg-btn" data-sheet-action="celebrate" data-id="${id}" aria-pressed="${id === celebrateMode()}">${l}</button>`).join('')}</div>
+      <div class="seg seg-wide style-seg" role="group" aria-label="Bildeffekt">${STYLES.map(([id, l]) => `
+        <button type="button" class="seg-btn" data-sheet-action="celebrateStyle" data-id="${id}" aria-pressed="${id === celebrateStyle()}">${l}</button>`).join('')}</div>
+    </div>
+    <div class="field sound-pick" ${celebrateMode() === 'all' ? '' : 'hidden'}><span>Ton</span>
+      <div class="sound-chips" role="group" aria-label="Ton">${SOUNDS.map(([id, l]) => `
+        <button type="button" class="chip sound-chip" data-sheet-action="celebrateSound" data-id="${id}" aria-pressed="${id === celebrateSound()}">${l}</button>`).join('')}</div>
+    </div>
+    <p class="set-foot">Antippen spielt Effekt und Ton vor. Am iPhone bleibt der Ton stumm, solange der Stummschalter an ist.</p>`],
+  laden: () => ['Reihenfolge im Laden', `${back}
+    <p class="set-text">So ist die Einkaufsliste bei «Nach Laden» sortiert. Abteilungen nach oben oder unten schieben, passend zu eurem Laden.</p>
+    <ul class="list aisle-order">${aisleListHtml()}</ul>
+    <button type="button" class="btn btn-ghost btn-sm" data-sheet-action="resetAisles" style="margin-top:6px">Standard-Reihenfolge</button>`],
+  geld: () => ['Währung und Zahlungsarten', `${back}
+    <label class="field"><span>Währung</span>
+      <select class="select" name="currency">${CURRENCIES.map((c) => `<option ${c === state.settings.currency ? 'selected' : ''}>${c}</option>`).join('')}</select>
+    </label>
+    <label class="field"><span>Zahlungsarten (mit Komma getrennt)</span>
+      <input class="input" name="methods" value="${esc((state.settings.methods || []).join(', '))}" autocomplete="off">
+    </label>
+    <p class="set-foot">Gilt für die Abrechnung. Der Finanzplaner unter Geld → Finanzen hat eine eigene Sicherung und bleibt nur auf diesem Gerät.</p>`],
+};
+
+export function openSettings(page = 'main') {
+  const sub = SUB[page]?.();
   openSheet({
-    title: 'App-Einstellungen',
-    // Bereiche in der Reihenfolge der App (Heute, ToDo, Einkauf, Essen, Geld), Allgemeines zuunterst; jeder Bereich
-    // als eigene farbige Box (Kachelfarben reihum), damit die Abgrenzung klar ist
-    body: [
-      box('Heute', `
-        <p class="settings-sub">Startseite <small class="muted">· nur auf diesem Gerät</small></p>
-      <label class="check-field"><input type="checkbox" data-home="day" ${homeHidden('day') ? '' : 'checked'}> <span>„Dein Tag“ zeigen<small class="muted" style="display:block;font-weight:500">Kalendertermine und ToDos mit Uhrzeit (sonst unter „Heute zu tun“)</small></span></label>
-      ${allCalendars().some((c) => c.small) || homeHidden('sport') ? `<label class="check-field"><input type="checkbox" data-home="sport" ${homeHidden('sport') ? '' : 'checked'}> <span>„Sport diese Woche“ zeigen</span></label>` : ''}
-      ${calendarsAvailable() ? `<button type="button" class="btn btn-block" data-sheet-action="calendars" style="margin-bottom:10px">${icon('calendar', 'icon-sm')} Kalender auf der Startseite${allCalendars().length ? ` (${allCalendars().length})` : ''}</button>` : ''}
-      `),
-      box('Entsorgung', `
-      <button type="button" class="btn btn-block" data-sheet-action="waste" style="margin-bottom:10px">${icon('calendar', 'icon-sm')} Abfuhrkalender${wasteKinds().length ? ` (${wasteKinds().map((k) => k.short).join(', ')})` : ' einlesen'}</button>
-      `),
-      box('ToDo', `
-      <div class="field"><span>Beim Abhaken <small class="muted" style="font-weight:500">· nur auf diesem Gerät</small></span>
-        <div class="seg seg-wide celebrate-seg" role="group" aria-label="Beim Abhaken">${CELEBRATE_CHOICES.map(([id, label]) => `
-          <button type="button" class="seg-btn" data-sheet-action="celebrate" data-id="${id}" aria-pressed="${id === celebrateMode()}">${label}</button>`).join('')}</div>
-        <div class="seg seg-wide style-seg" role="group" aria-label="Bildeffekt">${STYLES.map(([id, label]) => `
-          <button type="button" class="seg-btn" data-sheet-action="celebrateStyle" data-id="${id}" aria-pressed="${id === celebrateStyle()}">${label}</button>`).join('')}</div>
-        <div class="sound-pick" role="group" aria-label="Ton" ${celebrateMode() === 'all' ? '' : 'hidden'}><span class="small">Ton:</span>${SOUNDS.map(([id, label]) => `
-          <button type="button" class="chip sound-chip" data-sheet-action="celebrateSound" data-id="${id}" aria-pressed="${id === celebrateSound()}">${label}</button>`).join('')}</div>
-        <p class="muted small" style="margin:-6px 0 0">Effekt mit Ton beim Erledigen eines ToDos – Tupfer, grosses Häkchen, „Good job!“ oder jedes Mal ein anderer. Ton antippen spielt ihn vor. Am iPhone ist der Ton stumm, solange der Stummschalter an ist.</p>
-      </div>
-      <button type="button" class="btn btn-block" data-sheet-action="packTemplates" style="margin-bottom:10px">🧳 Packlisten-Vorlagen (${templates().length + addons().length})</button>
-      `),
-      box('Einkauf', `
-      <button type="button" class="btn btn-block" data-sheet-action="terms" style="margin-bottom:10px">${icon('cart', 'icon-sm')} Einkaufsbegriffe verwalten (${state.terms.length})</button>
-      <button type="button" class="btn btn-block" data-sheet-action="cards" style="margin-bottom:10px">${icon('card', 'icon-sm')} Kundenkarten (${cards().length}) ${icon('lock', 'icon-xs')}</button>
-      <details class="field aisles-field">
-        <summary>Reihenfolge im Laden</summary>
-        <p class="muted small" style="margin:6px 0 8px">So ist die Einkaufsliste bei „Nach Laden“ sortiert. An euren Laden anpassen: Abteilungen nach oben oder unten schieben.</p>
-        <ul class="list aisle-order">${aisleListHtml()}</ul>
-        <button type="button" class="btn btn-ghost btn-sm" data-sheet-action="resetAisles" style="margin-top:6px">Standard-Reihenfolge</button>
-      </details>
-      `),
-      box('Geld', `
-        <p class="settings-sub">Abrechnung</p>
-      <label class="field"><span>Währung</span>
-        <select class="select" name="currency">${CURRENCIES.map((c) => `<option ${c === state.settings.currency ? 'selected' : ''}>${c}</option>`).join('')}</select>
-      </label>
-      <label class="field"><span>Zahlungsarten (mit Komma getrennt)</span>
-        <input class="input" name="methods" value="${esc((state.settings.methods || []).join(', '))}" autocomplete="off">
-      </label>
-        <p class="muted small" style="margin:0">Die Planung hat ihre eigene Sicherung unter Geld → Planung (nur auf diesem Gerät).</p>
-      `),
-      box('Allgemein', `
-      <div class="field"><span>Personen</span>
-        ${state.members.length ? `<ul class="list" style="margin-bottom:10px">${state.members.map((m) => `
-          <li>${avatar(m)}<span class="list-main">${esc(m.name)}</span>
-            <button type="button" class="icon-btn" data-sheet-action="removeMember" data-id="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">${icon('trash', 'icon-sm')}</button>
-          </li>`).join('')}</ul>` : ''}
-        <div class="add-row">
-          <input class="input" name="member" placeholder="Name" autocomplete="off" enterkeyhint="done">
-          <button type="button" class="btn btn-primary" data-sheet-action="addMember" aria-label="Person hinzufügen">${icon('plus')}</button>
-        </div>
-      </div>
-      ${session.mode === 'shared' ? `
-        <div class="field"><span>Zugang</span>
-          <p class="muted small" style="margin:0 0 8px">Wer dazukommen soll, braucht den Link und den Zugangscode.</p>
-          <div class="row">
-            <button type="button" class="btn" data-sheet-action="share">${icon('link', 'icon-sm')} Link teilen</button>
-            <button type="button" class="btn" data-sheet-action="code">${icon('lock', 'icon-sm')} Code ändern</button>
-          </div>
-        </div>` : ''}
-      ${session.mode === 'shared' && pushConfigured() ? `
-        <div class="field"><span>Mitteilungen <small class="muted" style="font-weight:500">· nur auf diesem Gerät</small></span>
-          <p class="muted small" style="margin:0 0 8px">Für Reste im Kühlschrank, ToDo-Erinnerungen und wenn dir jemand ein ToDo zuweist.</p>
-          <div class="push-box"></div>
-        </div>` : ''}
-      <div class="field"><span>Hell oder dunkel <small class="muted" style="font-weight:500">· nur auf diesem Gerät</small></span>
-        <div class="seg seg-wide theme-seg" role="group" aria-label="Hell oder dunkel">${themeHtml()}</div>
-        <p class="muted small theme-hint" style="margin:-6px 0 10px">${currentTheme() === 'auto' ? 'Folgt der Einstellung des iPhones (hell am Tag, dunkel am Abend, falls so eingestellt).' : 'Gilt immer, unabhängig von der Einstellung des iPhones.'}</p>
-      </div>
-      <div class="field"><span>App-Symbol <small class="muted" style="font-weight:500">· nur auf diesem Gerät</small></span>
-        <div class="icon-grid">${appIconHtml()}</div>
-        <p class="muted small" style="margin:8px 0 0">Das iPhone übernimmt ein neues Symbol erst, wenn die App vom Home-Bildschirm entfernt und über «Teilen → Zum Home-Bildschirm» neu hinzugefügt wird. Die Daten bleiben dabei erhalten.</p>
-      </div>
-      `),
-      box('Daten', `
-      <div class="field">
-        <p class="muted small" style="margin:0 0 8px">${session.mode === 'shared'
-          ? 'Gemeinsam gespeichert für alle im Haushalt. Die Sicherung ist eine Datei mit Passwort – unabhängig von Supabase. Einspielen ersetzt die Daten für alle.'
-          : 'Ohne Anmeldung nur auf diesem Gerät gespeichert (Supabase noch nicht eingerichtet, siehe ANLEITUNG.md).'}</p>
-        <div class="row">
-          <button type="button" class="btn" data-sheet-action="export">${icon('lock', 'icon-sm')} Sicherung</button>
-          <label class="btn">Einspielen<input type="file" name="import" accept="application/json,.json" hidden></label>
-        </div>
-        <p class="muted small" style="margin:10px 0 0">Wird automatisch gelöscht: erledigte ToDos und Einkäufe ${DONE_DAYS} Tage nach dem Abhaken,
-          Einträge der Abrechnung nach ${LEDGER_MONTHS} Monaten – aber nur, wenn ihr danach quitt wart (der Stand bleibt gleich).</p>
-      </div>
-      `),
-    ].join(''),
-    footer: `<button type="button" class="btn btn-block" data-sheet-action="reloadApp">${icon('refresh', 'icon-sm')} App aktualisieren</button>
-      ${session.mode === 'local' ? '<button type="button" class="btn btn-danger btn-block" data-sheet-action="reset">Alles zurücksetzen</button>' : ''}`,
+    title: sub ? sub[0] : 'App-Einstellungen',
+    body: sub ? `<div class="set-sub">${sub[1]}</div>` : `<div class="set">${mainPage()}</div>`,
     actions: {
+      page(btn) { openSettings(btn.dataset.page); },
+      back() { openSettings(); },
       async pushOn(btn) {
         btn.disabled = true;
         try {
@@ -223,11 +234,10 @@ export function openSettings() {
       theme(btn) {
         applyTheme(btn.dataset.id);
         for (const b of document.querySelectorAll('#sheet .theme-seg .seg-btn')) b.setAttribute('aria-pressed', String(b === btn));
-        document.querySelector('#sheet .theme-hint').textContent = btn.dataset.id === 'auto'
-          ? 'Folgt der Einstellung des iPhones (hell am Tag, dunkel am Abend, falls so eingestellt).'
-          : 'Gilt immer, unabhängig von der Einstellung des iPhones.';
+        const hint = document.querySelector('#sheet .theme-hint');
+        if (hint) hint.textContent = btn.dataset.id === 'auto' ? 'Auto folgt der Einstellung des iPhones.' : 'Gilt immer, unabhängig vom iPhone.';
         // Die Leiste mit Uhr und Akku übernimmt iOS erst beim nächsten Start (js/palette-boot.js)
-        if (isIos() && isStandalone()) document.querySelector('#sheet .theme-hint').textContent += ' Ganz oben (Uhr, Akku) ab dem nächsten Öffnen der App.';
+        if (hint && isIos() && isStandalone()) hint.textContent += ' Ganz oben (Uhr, Akku) ab dem nächsten Öffnen der App.';
       },
       celebrate(btn) {
         setCelebrateMode(btn.dataset.id);
@@ -263,7 +273,7 @@ export function openSettings() {
         const name = form.elements.member.value.trim();
         if (!name) return form.elements.member.focus();
         addMember(name);
-        openSettings();
+        openSettings('personen');
       },
       removeMember(btn) {
         const id = btn.dataset.id;
@@ -271,7 +281,7 @@ export function openSettings() {
           return toast('Person hat Ausgaben – zuerst diese löschen oder ändern');
         }
         update((s) => { s.members = s.members.filter((m) => m.id !== id); });
-        openSettings();
+        openSettings('personen');
       },
       moveAisle(btn) {
         const order = aisleOrder(state.settings);
@@ -342,7 +352,7 @@ export function openSettings() {
     },
   });
   // Enter im Namensfeld fügt die Person hinzu, statt das Formular abzuschicken
-  document.querySelector('#sheet [name="member"]').addEventListener('keydown', (e) => {
+  document.querySelector('#sheet [name="member"]')?.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
     document.querySelector('#sheet [data-sheet-action="addMember"]').click();

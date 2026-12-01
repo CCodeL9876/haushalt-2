@@ -143,7 +143,7 @@ root.addEventListener('change', (e) => {
 });
 
 document.getElementById('btn-settings').innerHTML = icon('settings');
-document.getElementById('btn-settings').addEventListener('click', openSettings);
+document.getElementById('btn-settings').addEventListener('click', () => openSettings());
 
 subscribe(render);
 window.addEventListener('hashchange', route);

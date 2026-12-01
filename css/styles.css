@@ -705,14 +705,8 @@ button.plan-sum.total-toggle { float: right; }
   font-size: var(--fs-xs); font-weight: 650; color: var(--section-text); text-transform: uppercase; letter-spacing: 0.04em;
 }
 .settings-group:first-child { border-top: 0; padding-top: 0; }
-/* Bereiche als farbige Boxen (Kachelfarben reihum, js/views/einstellungen.js) */
-.settings-box { margin: 0 0 12px; padding: 14px 14px 4px; border-radius: var(--radius); }
-.settings-box .settings-group { margin: 0 0 12px; padding: 0; border: 0; color: var(--tile-text); font-size: var(--fs-sm); font-weight: 800; }
-.settings-box > :last-child { margin-bottom: 10px; }
 .settings-sub { margin: 0 0 6px; font-size: var(--fs-sm); font-weight: 650; }
 .settings-sub small { font-weight: 500; }
-.settings-box .field > span { color: var(--tile-text); }
-.settings-box .seg-btn { font-size: var(--fs-sm); padding: 0 6px; white-space: nowrap; }
 
 /* ---------- Ziehen zum Aktualisieren (js/refresh.js) ---------- */
 .ptr {
@@ -2067,3 +2061,39 @@ button.waste-note .icon-xs { flex: none; }
 /* Vier Kennzahlen (Jahr) bleiben im 2×2-Raster bzw. breit in einer Reihe */
 @media (max-width: 979px) { .fin-kpis:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 980px) { .fin-kpis:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---------- App-Einstellungen als Liste (js/views/einstellungen.js) ----------
+   Gruppen mit Zeilen wie in den iPhone-Einstellungen: Symbol, Bezeichnung, Wert rechts, Pfeil. */
+.set-group { margin: 0 0 18px; }
+.set-gh { margin: 0 6px 6px; font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.set-gh small { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.set-grp { border-radius: 18px; background: var(--chip); background: color-mix(in srgb, var(--text) 5%, var(--card)); overflow: hidden; }
+.set-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px; border: 0; border-top: 1px solid var(--line);
+  background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.set-row:first-child { border-top: 0; }
+.set-row:active { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.set-row > .icon-sm:last-child { flex: none; color: var(--muted); }
+.set-ic { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--tab-active); color: var(--seg-active-text); }
+.set-ic .icon-sm { width: 17px; height: 17px; }
+.set-lb { flex: 1; min-width: 0; font-size: var(--fs-base); font-weight: 650; }
+.set-lb small { display: block; font-size: var(--fs-xs); font-weight: 550; color: var(--muted); }
+.set-val { flex: none; max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+.set-row-seg { cursor: default; }
+.set-row-seg .seg { flex: 1; margin: 0; }
+.set-row-seg .seg-btn { font-size: var(--fs-sm); padding: 0 6px; }
+.set-danger { justify-content: center; color: var(--minus); font-weight: 700; }
+.set-danger .set-lb { flex: none; }
+.set-foot { margin: 6px 8px 0; font-size: var(--fs-xs); line-height: 1.4; color: var(--muted); }
+.set-text { margin: 0 0 12px; font-size: var(--fs-sm); line-height: 1.45; color: var(--text-soft); }
+.set-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -6px 0 6px -4px; padding: 0 4px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 750; cursor: pointer; }
+.set-list { margin-bottom: 10px; }
+.sound-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Schalter im iPhone-Stil */
+.set-switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 50px; height: 30px; margin: 0; border-radius: 15px; background: color-mix(in srgb, var(--text) 18%, transparent); cursor: pointer; transition: background .2s; }
+.set-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform .2s; }
+.set-switch:checked { background: var(--accent); }
+.set-switch:checked::after { transform: translateX(20px); }
+.set-switch:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .set-switch, .set-switch::after { transition: none; } }
