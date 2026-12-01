@@ -1085,7 +1085,7 @@ button.plan-sum.total-toggle { float: right; }
 .slot-mittag { --tile-text: var(--dt-text); --text: var(--dt-text); --text-soft: var(--dt-muted); --muted: var(--dt-muted); --minus: var(--dt-minus); --accent-text: var(--dt-link); --check-border: var(--dt-check); background: var(--tile-3-bg); color: var(--tile-text); }
 .slot-abend .slot-label, .slot-mittag .slot-label { background: color-mix(in srgb, var(--tile-text) 12%, transparent); color: var(--tile-text); }
 .day.is-today .today-pill { background: var(--accent); color: var(--on-accent); }
-.day.is-today .add-mittag { color: var(--mittag-label-text); }
+.day.is-today .add-mittag { background: #F5E98A; color: #0F3D35; box-shadow: none; } /* auf der dunklen Heute-Karte in beiden Modi: volle Zitrone, Tanne-Schrift */
 .day.is-today .slot.is-empty { background: color-mix(in srgb, var(--tile-text) 8%, transparent); }
 .week-shop { background: var(--hero); color: var(--on-hero); border-radius: 16px; min-height: 50px; }
 .week-dice { border-radius: 16px; min-height: 50px; margin-bottom: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
