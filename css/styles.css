@@ -2114,3 +2114,7 @@ button.waste-note .icon-xs { flex: none; }
 :root[data-intro="play"] #view,
 :root[data-intro="play"] .tabbar { animation: intro-in .45s .5s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes intro-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* Welle unter dem Gruss: während des Auftakts verborgen, dann von links eingezeichnet (data-wave, js/intro.js) */
+:root[data-intro="play"] .heute-greet::after { clip-path: inset(0 100% 0 0); }
+:root[data-intro="play"][data-wave] .heute-greet::after { animation: intro-wave .7s cubic-bezier(.3, .7, .2, 1) both; }
+@keyframes intro-wave { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }

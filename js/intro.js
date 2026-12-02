@@ -22,9 +22,13 @@ export function setIntroMode(mode) {
   try { localStorage.setItem(MODE_KEY, mode); } catch { /* privates Fenster */ }
 }
 
+let waveTimers = [];
+
 export function endIntro() {
   clearTimeout(timer);
+  waveTimers.forEach(clearTimeout);
   root.removeAttribute('data-intro');
+  root.removeAttribute('data-wave');
 }
 
 // mark: als «heute gezeigt» merken (nur beim echten Öffnen, nicht beim Ansehen in den Einstellungen)
@@ -35,7 +39,11 @@ function run(mark) {
   root.setAttribute('data-intro', 'wait');
   void el.offsetWidth; // Layout erzwingen, damit die Animationen sicher von vorne beginnen (auch beim Wiederholen)
   root.setAttribute('data-intro', 'play');
-  timer = setTimeout(endIntro, 1700);
+  // Die grüne Welle unter dem Gruss zeichnet sich ein, sobald «Heute» steht (eigenes Signal, damit ein Neuzeichnen
+  // während des Auftakts sie höchstens neu startet statt sie zu verschlucken)
+  waveTimers.forEach(clearTimeout);
+  waveTimers = [setTimeout(() => root.setAttribute('data-wave', ''), 750)];
+  timer = setTimeout(endIntro, 1750);
 }
 
 // Soll beim Öffnen ein Auftakt laufen?
