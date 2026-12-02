@@ -2108,13 +2108,9 @@ button.waste-note .icon-xs { flex: none; }
 @keyframes intro-glow { 0% { filter: brightness(.88); } 60% { filter: brightness(1.12) drop-shadow(0 0 18px rgba(232, 212, 92, .9)); } 100% { filter: none; } }
 @keyframes intro-up { to { transform: translateY(-28vh) scale(.35); opacity: 0; } }
 @keyframes intro-out { to { opacity: 0; visibility: hidden; } }
+/* Darunter nur Teile, die beim Neuzeichnen stehen bleiben (Kopf, Ansicht als Ganzes, Leiste) – die Karten selbst
+   werden beim Laden der Daten ersetzt und würden sonst mitten in der Bewegung flackern */
 :root[data-intro="play"] .topbar,
-:root[data-intro="play"] .tabbar,
-:root[data-intro="play"] #view > * { animation: intro-in .42s cubic-bezier(.2, .8, .2, 1) both; animation-delay: .7s; }
-:root[data-intro="play"] #view > :nth-child(2) { animation-delay: .76s; }
-:root[data-intro="play"] #view > :nth-child(3) { animation-delay: .82s; }
-:root[data-intro="play"] #view > :nth-child(4) { animation-delay: .88s; }
-:root[data-intro="play"] #view > :nth-child(n+5) { animation-delay: .94s; }
-:root[data-intro="play"] .heute-greet::after { animation: intro-wave .6s .8s cubic-bezier(.3, .7, .2, 1) both; }
+:root[data-intro="play"] #view,
+:root[data-intro="play"] .tabbar { animation: intro-in .45s .5s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes intro-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes intro-wave { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
