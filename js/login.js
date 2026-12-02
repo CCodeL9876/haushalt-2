@@ -38,7 +38,7 @@ export async function boot(ready) {
 }
 
 async function connect(key, code) {
-  showGate(`<p class="gate-text">Verbinde …</p>`);
+  showGate(`<p class="gate-text">Verbinde …</p>`, { keepIntro: true });
   const remote = new Remote(key, code);
   try {
     const name = await remote.login();
@@ -82,8 +82,10 @@ export function ensureMe() {
 // Das App-Symbol dieses Geräts (Standard «Hüsli», gesetzt in js/palette-boot.js) statt eines gezeichneten Hauses
 const appIconSrc = () => document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href') || 'assets/icon-huesli-180.png';
 
-function showGate(html) {
-  endIntro(); // Anmeldung zuerst: kein Auftakt darüber
+// keepIntro: «Verbinde …» bei jedem Start im gemeinsamen Haushalt – der Auftakt (js/intro.js) läuft darüber weiter.
+// Nur wenn man etwas eingeben muss (Code, «Wer bist du?», kein Link), endet er sofort.
+function showGate(html, { keepIntro = false } = {}) {
+  if (!keepIntro) endIntro();
   gate.innerHTML = `<div class="gate-inner">
       <img class="gate-logo" src="${appIconSrc()}" alt="" width="80" height="80">
       ${html}
