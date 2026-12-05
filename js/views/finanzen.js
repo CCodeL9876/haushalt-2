@@ -248,7 +248,8 @@ function openAbo(abo) {
         <label class="seg-btn"><input type="radio" name="rhythm" value="m"${abo?.rhythm !== 'y' ? ' checked' : ''}> Monatlich</label>
         <label class="seg-btn"><input type="radio" name="rhythm" value="y"${abo?.rhythm === 'y' ? ' checked' : ''}> Jährlich</label>
       </div></div>
-      <p class="muted small">Jährlich: in der Übersicht «Monat» im Monat aktivieren, in dem du zahlst.</p>`,
+      <div class="field fin-abo-due"><span>Jährlich fällig ${ui.year} im</span><div class="fin-abo-months">${MONTHS.map((m, i) => `<label class="fin-abo-mo"><input type="checkbox" name="due" value="${i}"${abo?.active?.[`${ui.year}-${String(i + 1).padStart(2, '0')}`] ? ' checked' : ''}><span>${m}</span></label>`).join('')}</div>
+        <small class="muted">Nur für jährliche Abos. Anderes Jahr: oben auf der Seite «Abos» das Jahr wechseln. Auch später auf der Monatsübersicht abhakbar.</small></div>`,
     submitLabel: 'Speichern',
     footer: abo ? '<button type="button" class="btn btn-danger btn-block" data-sheet-action="del">Abo löschen</button>' : '',
     onSubmit(f) {
@@ -257,8 +258,10 @@ function openAbo(abo) {
       if (!name || !amount) { toast('Name und Betrag angeben'); return false; }
       const rhythm = f.get('rhythm') === 'y' ? 'y' : 'm';
       d.abos ||= [];
-      if (abo) Object.assign(abo, { name, amount, rhythm });
-      else d.abos.push({ id: fid(), name, amount, rhythm });
+      const active = Object.fromEntries(Object.entries(abo?.active || {}).filter(([k]) => !k.startsWith(`${ui.year}-`)));
+      if (rhythm === 'y') for (const i of f.getAll('due')) active[`${ui.year}-${String(Number(i) + 1).padStart(2, '0')}`] = true;
+      if (abo) Object.assign(abo, { name, amount, rhythm, active });
+      else d.abos.push({ id: fid(), name, amount, rhythm, active });
       commit();
       toast(`Abo «${name}» gespeichert`);
     },

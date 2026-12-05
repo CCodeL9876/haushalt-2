@@ -2136,3 +2136,11 @@ button.waste-note .icon-xs { flex: none; }
 .fin-abo-sum small { display: block; font-size: var(--fs-2xs); font-weight: 650; color: var(--muted); }
 .fin-abo-sum b { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 .fin-abo-sum span:last-child b { color: var(--accent, inherit); }
+
+.fin-abo-months { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.fin-abo-mo { position: relative; }
+.fin-abo-mo input { position: absolute; opacity: 0; inset: 0; }
+.fin-abo-mo span { display: block; padding: 8px 0; border-radius: 12px; text-align: center; font-size: var(--fs-sm); font-weight: 700; background: var(--line); }
+.fin-abo-mo input:checked + span { background: var(--accent, #44d36b); color: var(--ink, #103c35); }
+.fin-abo-mo input:focus-visible + span { outline: 2px solid currentColor; }
+.fin-abo-due small { display: block; margin-top: 6px; }
