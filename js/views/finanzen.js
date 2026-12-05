@@ -196,42 +196,45 @@ const ring = (pct) => `<svg class="fin-ring" viewBox="0 0 44 44" aria-hidden="tr
 const RHYTHM = { m: 'monatlich', y: 'jährlich' };
 const abos = (d) => [...(d.abos || [])].sort((a, b) => (a.rhythm === 'y') - (b.rhythm === 'y') || b.amount - a.amount);
 
-// Karte im Monat: monatliche zählen automatisch, jährliche mit Kästchen für diesen Monat aktivieren
+// Karte im Monat: kompakt, monatliche als eine Zeile, jährliche mit Kästchen
 function abosMini(d) {
   const list = abos(d);
-  if (!list.length) return `<div class="card fin-card fin-abos"><div class="fin-card-h"><h3>Abos</h3></div><p class="muted small" style="margin:0">Streaming, Handy, Zeitung … – monatliche zählen automatisch, jährliche aktivierst du im Monat, in dem sie fällig sind.</p><button type="button" class="btn btn-sm" style="margin-top:10px" data-action="finPage" data-id="abos">Abo erfassen</button></div>`;
+  if (!list.length) return `<div class="card fin-card fin-abos"><div class="fin-card-h"><h3>Abos</h3><button type="button" class="link-btn" data-action="finPage" data-id="abos">Erfassen</button></div><p class="muted small" style="margin:0">Monatliche zählen automatisch, jährliche aktivierst du im Fälligkeitsmonat.</p></div>`;
   const monthly = list.filter((a) => a.rhythm !== 'y');
   const yearly = list.filter((a) => a.rhythm === 'y');
   return `<div class="card fin-card fin-abos"><div class="fin-card-h"><h3>Abos · ${MONTHS[ui.month]} ${francs(aboMonth(d, ui.year, ui.month))}</h3><button type="button" class="link-btn" data-action="finPage" data-id="abos">Alle</button></div>
-    ${monthly.length ? `<div class="fin-abo"><span><b>Monatlich</b><small>${monthly.length} ${monthly.length === 1 ? 'Abo' : 'Abos'} · zählen automatisch</small></span><b>${francs(monthly.reduce((s, a) => s + a.amount, 0))}</b></div>` : ''}
-    ${yearly.length ? `<p class="muted small fin-abo-hint">Jährlich – im ${MONTHS_LONG[ui.month]} fällig?</p>${yearly.map((a) => {
+    <div class="fin-abo-list">
+    ${monthly.length ? `<div class="fin-abo"><span class="fin-abo-ico">↻</span><span class="fin-abo-n">Monatlich <small>${esc(monthly.map((a) => a.name).join(', '))}</small></span><b>${francs(monthly.reduce((s, a) => s + a.amount, 0))}</b></div>` : ''}
+    ${yearly.map((a) => {
       const on = aboActive(a, ui.year, ui.month);
       return `<div class="fin-abo${on ? '' : ' is-off'}"><button type="button" class="check${on ? ' is-on' : ''}" data-action="finAboActive" data-id="${a.id}" aria-pressed="${on}" aria-label="${esc(a.name)} ${on ? 'nicht mehr' : ''} im ${MONTHS_LONG[ui.month]} zahlen">${icon('check', 'icon-sm')}</button>
-        <span><b>${esc(a.name)}</b><small>${esc(aboWhen(a, ui.year))}</small></span><b>${francs(a.amount)}</b></div>`;
-    }).join('')}` : ''}</div>`;
+        <span class="fin-abo-n">${esc(a.name)} <small>jährlich${on ? '' : ' · antippen, wenn fällig'}</small></span><b>${francs(a.amount)}</b></div>`;
+    }).join('')}</div></div>`;
 }
 
 // Jährliches Abo: in welchen Monaten des Jahres aktiviert
 function aboWhen(a, year) {
   const ms = Object.keys(a.active || {}).filter((k) => k.startsWith(`${year}-`)).map((k) => MONTHS[Number(k.slice(5, 7)) - 1]);
-  return ms.length ? `${year}: ${ms.join(', ')}` : `${year} noch keinem Monat zugeteilt`;
+  return ms.length ? ms.join(', ') : 'offen';
 }
 
 function abosPage() {
   const d = data();
   const list = abos(d);
-  const monthly = list.filter((a) => a.rhythm !== 'y').reduce((s, a) => s + a.amount, 0);
-  const yearly = list.filter((a) => a.rhythm === 'y').reduce((s, a) => s + a.amount, 0);
+  const m = list.filter((a) => a.rhythm !== 'y');
+  const y = list.filter((a) => a.rhythm === 'y');
+  const sum = (l) => l.reduce((s, a) => s + a.amount, 0);
+  const row = (a, extra) => `<button type="button" class="fin-abo fin-abo-btn" data-action="finEditAbo" data-id="${a.id}"><span class="fin-abo-n">${esc(a.name)}${extra ? ` <small>${extra}</small>` : ''}</span><b>${francs(a.amount)}</b></button>`;
+  const group = (title, l, extra) => l.length ? `<div class="fin-abo-g"><span>${title}</span><b>${francs(sum(l))}</b></div>${l.map((a) => row(a, extra?.(a))).join('')}` : '';
   return `${head(`Abos ${ui.year}`, 'finYear', 'Vorjahr', 'Nächstes Jahr')}
-    <p class="muted small fin-hint">Monatliche Abos zählen in jedem Monat automatisch. Jährliche aktivierst du im Monat (Übersicht «Monat», Karte «Abos»), in dem du sie zahlst. Im Jahresplan stehen sie als Zeile «Abos» unter Fixkosten.</p>
-    ${list.length ? `<div class="fin-kpis">
-      ${kpi('Pro Monat', francs(monthly), `${list.filter((a) => a.rhythm !== 'y').length} monatliche`)}
-      ${kpi('Jährliche', francs(yearly), `${list.filter((a) => a.rhythm === 'y').length} jährliche`)}
-      ${kpi('Aufs Jahr gerechnet', francs(monthly * 12 + yearly), '', 'dark')}
+    ${list.length ? `<div class="fin-abo-sum"><span><small>pro Monat</small><b>${francs(sum(m))}</b></span><span><small>jährliche</small><b>${francs(sum(y))}</b></span><span><small>aufs Jahr</small><b>${francs(sum(m) * 12 + sum(y))}</b></span></div>
+    <div class="card fin-card fin-abo-list">
+      ${group('Monatlich', m)}
+      ${group('Jährlich', y, (a) => `bezahlt ${ui.year}: ${esc(aboWhen(a, ui.year))}`)}
     </div>
-    <div class="card fin-card">${list.map((a) => `<div class="fin-abo"><span><button type="button" class="fin-cat" data-action="finEditAbo" data-id="${a.id}">${esc(a.name)}</button><small>${RHYTHM[a.rhythm] || 'monatlich'}${a.rhythm === 'y' ? ` · ${esc(aboWhen(a, ui.year))}` : ''}</small></span><b>${francs(a.amount)}</b></div>`).join('')}</div>`
+    <p class="muted small fin-hint">Antippen zum Bearbeiten. Jährliche im Monat («Monat» → Karte «Abos») abhaken, wenn fällig.</p>`
     : '<div class="empty"><strong>Noch keine Abos</strong>Streaming, Handy, Zeitung, Fitness … einmal erfassen.</div>'}
-    <button type="button" class="btn btn-primary" data-action="finEditAbo">${icon('plus', 'icon-sm')} Abo erfassen</button>`;
+    <button type="button" class="btn btn-primary btn-block" data-action="finEditAbo">${icon('plus', 'icon-sm')} Abo erfassen</button>`;
 }
 
 function openAbo(abo) {
