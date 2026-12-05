@@ -2048,7 +2048,7 @@ button.waste-note .icon-xs { flex: none; }
 .fin-entry-hint { margin: -4px 0 10px; }
 .fin-entry-open { min-height: 48px; }
 @media (max-width: 979px) {
-  .fin-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: 999px; background: var(--seg-bg); }
+  .fin-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: 999px; background: var(--seg-bg); }
   .fin-nav-btn { justify-content: center; min-height: 38px; padding: 0 4px; background: transparent; font-size: var(--fs-xs); }
   .fin-nav-btn .icon-sm { display: none; }
   .fin-nav-btn[aria-current="page"] { background: var(--seg-active-bg); color: var(--seg-active-text); }
@@ -2118,3 +2118,11 @@ button.waste-note .icon-xs { flex: none; }
 :root[data-intro="play"] .heute-greet::after { clip-path: inset(0 100% 0 0); }
 :root[data-intro="play"][data-wave] .heute-greet::after { animation: intro-wave .7s cubic-bezier(.3, .7, .2, 1) both; }
 @keyframes intro-wave { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* Finanzen → Abos: Zeilen in der Monatskarte und auf der Seite «Abos» */
+.fin-abo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+.fin-abo:first-of-type { border-top: 0; }
+.fin-abo > span:first-child { grid-column: 1 / 3; }
+.fin-abo small { display: block; color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
+.fin-abo.is-off > span, .fin-abo.is-off > b { opacity: .55; }
+.fin-abo-hint { margin: 10px 0 0; }

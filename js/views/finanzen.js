@@ -1,19 +1,19 @@
 // Geld → Finanzen: Finanzplaner mit Jahresplan (Tabelle, Kategorien × Monate, Plan oder Ist), Monat (Ausgaben und
 // Rechnungen erfassen – auf Wunsch geteilt, im Budget zählt dann nur der eigene Anteil –, Plan gegen Ist, Buchungen),
-// alle Rechnungen & Ausgaben (Suche, Filter, offen/bezahlt) und Töpfe (Kategorien mit Ziel, Zuweisung je Monat = Plan). Umschaltbar «Persönlich» | «Haushalt»; beides nur auf diesem Gerät (js/finanz.js).
+// alle Rechnungen & Ausgaben (Suche, Filter, offen/bezahlt), Abos (monatlich automatisch, jährliche im Monat aktivieren) und Töpfe (Kategorien mit Ziel, Zuweisung je Monat = Plan). Umschaltbar «Persönlich» | «Haushalt»; beides nur auf diesem Gerät (js/finanz.js).
 // Am Desktop mit Seitennavigation links und breiter Tabelle, am iPhone untereinander.
 
 import { refresh, state } from '../store.js';
 import { closeSheet, esc, icon, money, openSheet, toast } from '../ui.js';
 import { todayKey } from '../dates.js';
 import {
-  GROUPS, fid, fillYear, francs, groupName, isOpenBill, istOf, loadData, monthEntries, monthSummary, othersShare, parseAmount,
-  planOf, potStatus, saveData, setPlan, shareOf, yearSums,
+  ABO_CAT, GROUPS, aboActive, aboMonth, aboYear, fid, fillYear, francs, groupName, isOpenBill, istOf, loadData, monthEntries, monthSummary, othersShare, parseAmount,
+  planOf, potStatus, saveData, setPlan, shareOf, toggleAbo, yearSums,
 } from '../finanz.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const MONTHS_LONG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const PAGES = [['monat', 'Monat', 'chart'], ['jahr', 'Jahr', 'calendar'], ['buchungen', 'Buchungen', 'receipt'], ['toepfe', 'Töpfe', 'star']];
+const PAGES = [['monat', 'Monat', 'chart'], ['jahr', 'Jahr', 'calendar'], ['buchungen', 'Buchungen', 'receipt'], ['abos', 'Abos', 'refresh'], ['toepfe', 'Töpfe', 'star']];
 const SPLITS = [['none', 'Nur ich'], ['half', 'Hälfte (50 %)'], ['third', 'Ein Drittel'], ['custom', 'Eigener Anteil …']];
 const SCOPES = [['personal', 'Persönlich', 'lock'], ['household', 'Haushalt', 'users']];
 
@@ -74,6 +74,13 @@ function yearTable(d, s) {
         ${row.map((v, m) => (ist ? `<td class="${m === cur ? 'now' : ''}"><span class="fin-ro">${v ? francs(v) : '–'}</span></td>` : `<td class="${m === cur ? 'now' : ''}"><input class="fin-cell" id="fc-${c.id}-${m}" inputmode="decimal" autocomplete="off" data-change="finCell" data-cat="${c.id}" data-m="${m}" value="${v ? francs(v) : ''}" placeholder="–" aria-label="${esc(c.name)} ${MONTHS_LONG[m]}"></td>`)).join('')}
         <td class="fin-sum">${francs(row.reduce((a, b) => a + b, 0))}
           ${ist ? '' : `<button type="button" class="fin-fill" data-action="finFill" data-cat="${c.id}" title="Ersten Betrag auf alle Monate übertragen" aria-label="${esc(c.name)}: auf alle Monate übertragen">${icon('right', 'icon-xs')}</button>`}</td></tr>`;
+    }
+    // Abos: aus Geld → Finanzen → Abos, hier nur lesen (Plan)
+    if (g === 'fixed' && !ist && d.abos?.length) {
+      const row = aboYear(d, ui.year);
+      body += `<tr class="fin-r"><th scope="row"><button type="button" class="fin-cat" data-action="finPage" data-id="abos">Abos</button></th>
+        ${row.map((v, m) => `<td class="${m === cur ? 'now' : ''}"><span class="fin-ro">${v ? francs(v) : '–'}</span></td>`).join('')}
+        <td class="fin-sum">${francs(row.reduce((a, b) => a + b, 0))}</td></tr>`;
     }
   }
   const sumRow = (label, arr, total, cls) => `<tr class="${cls}"><th scope="row">${label}</th>${arr.map((v, m) => `<td class="${m === cur ? 'now' : ''}${v < 0 ? ' neg' : ''}">${francs(v)}</td>`).join('')}<td class="fin-sum${total < 0 ? ' neg' : ''}">${francs(total)}</td></tr>`;
@@ -142,7 +149,7 @@ function entryForm() {
 }
 
 function budgetRows(s) {
-  const rows = s.spend.filter((r) => r.plan || r.ist);
+  const rows = s.spend.filter((r) => r.cat !== ABO_CAT && (r.plan || r.ist));
   if (!rows.length) return '<p class="muted small" style="margin:0">Noch nichts geplant – im Jahresplan Beträge eintragen.</p>';
   return rows.map((r) => {
     const pct = r.plan ? Math.min(100, (r.ist / r.plan) * 100) : (r.ist ? 100 : 0);
@@ -185,6 +192,84 @@ function potsMini(d) {
 const dueLabel = (due) => { const [y, m] = due.split('-').map(Number); return `${MONTHS_LONG[m - 1]} ${y}`; };
 const ring = (pct) => `<svg class="fin-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17" class="t"/><circle cx="22" cy="22" r="17" class="v" stroke-dasharray="${(pct / 100) * 106.8} 200" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle">${pct}%</text></svg>`;
 
+// ---------- Abos ----------
+const RHYTHM = { m: 'monatlich', y: 'jährlich' };
+const abos = (d) => [...(d.abos || [])].sort((a, b) => (a.rhythm === 'y') - (b.rhythm === 'y') || b.amount - a.amount);
+
+// Karte im Monat: monatliche zählen automatisch, jährliche mit Kästchen für diesen Monat aktivieren
+function abosMini(d) {
+  const list = abos(d);
+  if (!list.length) return `<div class="card fin-card"><div class="fin-card-h"><h3>Abos</h3></div><p class="muted small" style="margin:0">Streaming, Handy, Zeitung … – monatliche zählen automatisch, jährliche aktivierst du im Monat, in dem sie fällig sind.</p><button type="button" class="btn btn-sm" style="margin-top:10px" data-action="finPage" data-id="abos">Abo erfassen</button></div>`;
+  const monthly = list.filter((a) => a.rhythm !== 'y');
+  const yearly = list.filter((a) => a.rhythm === 'y');
+  return `<div class="card fin-card"><div class="fin-card-h"><h3>Abos · ${MONTHS[ui.month]} ${francs(aboMonth(d, ui.year, ui.month))}</h3><button type="button" class="link-btn" data-action="finPage" data-id="abos">Alle</button></div>
+    ${monthly.length ? `<div class="fin-abo"><span><b>Monatlich</b><small>${monthly.length} ${monthly.length === 1 ? 'Abo' : 'Abos'} · zählen automatisch</small></span><b>${francs(monthly.reduce((s, a) => s + a.amount, 0))}</b></div>` : ''}
+    ${yearly.length ? `<p class="muted small fin-abo-hint">Jährlich – im ${MONTHS_LONG[ui.month]} fällig?</p>${yearly.map((a) => {
+      const on = aboActive(a, ui.year, ui.month);
+      return `<div class="fin-abo${on ? '' : ' is-off'}"><button type="button" class="check${on ? ' is-on' : ''}" data-action="finAboActive" data-id="${a.id}" aria-pressed="${on}" aria-label="${esc(a.name)} ${on ? 'nicht mehr' : ''} im ${MONTHS_LONG[ui.month]} zahlen">${icon('check', 'icon-sm')}</button>
+        <span><b>${esc(a.name)}</b><small>${esc(aboWhen(a, ui.year))}</small></span><b>${francs(a.amount)}</b></div>`;
+    }).join('')}` : ''}</div>`;
+}
+
+// Jährliches Abo: in welchen Monaten des Jahres aktiviert
+function aboWhen(a, year) {
+  const ms = Object.keys(a.active || {}).filter((k) => k.startsWith(`${year}-`)).map((k) => MONTHS[Number(k.slice(5, 7)) - 1]);
+  return ms.length ? `${year}: ${ms.join(', ')}` : `${year} noch keinem Monat zugeteilt`;
+}
+
+function abosPage() {
+  const d = data();
+  const list = abos(d);
+  const monthly = list.filter((a) => a.rhythm !== 'y').reduce((s, a) => s + a.amount, 0);
+  const yearly = list.filter((a) => a.rhythm === 'y').reduce((s, a) => s + a.amount, 0);
+  return `${head(`Abos ${ui.year}`, 'finYear', 'Vorjahr', 'Nächstes Jahr')}
+    <p class="muted small fin-hint">Monatliche Abos zählen in jedem Monat automatisch. Jährliche aktivierst du im Monat (Übersicht «Monat», Karte «Abos»), in dem du sie zahlst. Im Jahresplan stehen sie als Zeile «Abos» unter Fixkosten.</p>
+    ${list.length ? `<div class="fin-kpis">
+      ${kpi('Pro Monat', francs(monthly), `${list.filter((a) => a.rhythm !== 'y').length} monatliche`)}
+      ${kpi('Jährliche', francs(yearly), `${list.filter((a) => a.rhythm === 'y').length} jährliche`)}
+      ${kpi('Aufs Jahr gerechnet', francs(monthly * 12 + yearly), '', 'dark')}
+    </div>
+    <div class="card fin-card">${list.map((a) => `<div class="fin-abo"><span><button type="button" class="fin-cat" data-action="finEditAbo" data-id="${a.id}">${esc(a.name)}</button><small>${RHYTHM[a.rhythm] || 'monatlich'}${a.rhythm === 'y' ? ` · ${esc(aboWhen(a, ui.year))}` : ''}</small></span><b>${francs(a.amount)}</b></div>`).join('')}</div>`
+    : '<div class="empty"><strong>Noch keine Abos</strong>Streaming, Handy, Zeitung, Fitness … einmal erfassen.</div>'}
+    <button type="button" class="btn btn-primary" data-action="finEditAbo">${icon('plus', 'icon-sm')} Abo erfassen</button>`;
+}
+
+function openAbo(abo) {
+  const d = data();
+  openSheet({
+    title: abo ? 'Abo bearbeiten' : 'Abo erfassen',
+    body: `
+      <label class="field"><span>Name</span><input class="input" name="name" value="${esc(abo?.name || '')}" maxlength="40" required placeholder="z. B. Netflix, Zeitung" autocomplete="off"></label>
+      <label class="field"><span>Betrag</span><input class="input" name="amount" inputmode="decimal" value="${abo ? (abo.amount / 100).toFixed(2) : ''}" placeholder="z. B. 18.90" required autocomplete="off"></label>
+      <div class="field"><span>Rhythmus</span><div class="seg seg-wide" role="group">
+        <label class="seg-btn"><input type="radio" name="rhythm" value="m"${abo?.rhythm !== 'y' ? ' checked' : ''}> Monatlich</label>
+        <label class="seg-btn"><input type="radio" name="rhythm" value="y"${abo?.rhythm === 'y' ? ' checked' : ''}> Jährlich</label>
+      </div></div>
+      <p class="muted small">Jährlich: in der Übersicht «Monat» im Monat aktivieren, in dem du zahlst.</p>`,
+    submitLabel: 'Speichern',
+    footer: abo ? '<button type="button" class="btn btn-danger btn-block" data-sheet-action="del">Abo löschen</button>' : '',
+    onSubmit(f) {
+      const name = String(f.get('name') || '').trim();
+      const amount = parseAmount(f.get('amount'));
+      if (!name || !amount) { toast('Name und Betrag angeben'); return false; }
+      const rhythm = f.get('rhythm') === 'y' ? 'y' : 'm';
+      d.abos ||= [];
+      if (abo) Object.assign(abo, { name, amount, rhythm });
+      else d.abos.push({ id: fid(), name, amount, rhythm });
+      commit();
+      toast(`Abo «${name}» gespeichert`);
+    },
+    actions: {
+      del() {
+        d.abos = d.abos.filter((a) => a !== abo);
+        closeSheet();
+        commit();
+        toast(`«${abo.name}» gelöscht`, { label: 'Rückgängig', run: () => { d.abos.push(abo); commit(); } });
+      },
+    },
+  });
+}
+
 function monthPage() {
   const d = data();
   const s = monthSummary(d, ui.year, ui.month);
@@ -199,7 +284,7 @@ function monthPage() {
     <div class="fin-cols">
       <div class="card fin-card"><div class="fin-card-h"><h3>Plan und Ist je Kategorie</h3><small class="muted">Balken = ausgegeben</small></div>${budgetRows(s)}
         <div class="fin-card-h" style="margin-top:18px"><h3>Buchungen</h3></div>${entriesHtml(monthEntries(d, ui.year, ui.month))}</div>
-      <div class="fin-side">${potsMini(d)}</div>
+      <div class="fin-side">${abosMini(d)}${potsMini(d)}</div>
     </div>`;
 }
 
@@ -373,7 +458,7 @@ export default {
 
   render() {
     const page = PAGES.some(([id]) => id === ui.page) ? ui.page : 'monat';
-    const content = page === 'jahr' ? yearPage() : page === 'toepfe' ? potsPage() : page === 'buchungen' ? bookingsPage() : monthPage();
+    const content = page === 'jahr' ? yearPage() : page === 'toepfe' ? potsPage() : page === 'buchungen' ? bookingsPage() : page === 'abos' ? abosPage() : monthPage();
     return `<div class="fin">
       <nav class="fin-nav" aria-label="Finanzen">${PAGES.map(([id, label, ic]) => `
         <button type="button" class="fin-nav-btn" data-action="finPage" data-id="${id}" aria-current="${id === page ? 'page' : 'false'}">${icon(ic, 'icon-sm')}<span>${label}</span></button>`).join('')}
@@ -415,6 +500,14 @@ export default {
       if (!planOf(d, ui.year, el.dataset.cat).some((v) => v)) { toast('Zuerst in einem Monat einen Betrag eintragen'); return; }
       fillYear(d, ui.year, el.dataset.cat);
       commit();
+    },
+    finEditAbo(el) { openAbo(el.dataset.id ? data().abos.find((a) => a.id === el.dataset.id) : null); },
+    finAboActive(el) {
+      const a = data().abos.find((x) => x.id === el.dataset.id);
+      if (!a) return;
+      const on = toggleAbo(a, ui.year, ui.month);
+      commit();
+      toast(on ? `«${a.name}» zählt im ${MONTHS_LONG[ui.month]}` : `«${a.name}» nicht mehr im ${MONTHS_LONG[ui.month]}`);
     },
     finEditPot(el) { openPot(el.dataset.id ? data().categories.find((c) => c.id === el.dataset.id) : null); },
     finAssignSet(el) {

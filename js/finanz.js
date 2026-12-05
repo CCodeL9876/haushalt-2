@@ -12,6 +12,9 @@
 //              von Hand erfasst; Einnahmen-Kategorien = Eingang. amount = was im Budget zählt (bei geteilten
 //              Rechnungen/Ausgaben nur der eigene Anteil), total = ganzer Betrag, split: 'half' | 'third' | 'custom'
 //              (fehlt = nur ich), splitWith: mit wem (Text). kind 'bill' = Rechnung: date = fällig, paid = bezahlt
+//   abos       [{ id, name, amount, rhythm: 'm' | 'y', active?: { 'JJJJ-MM': true } }]
+//              monatliche zählen jeden Monat, jährliche nur in Monaten, in denen sie aktiviert sind (Monat → Abos);
+//              im Plan und Jahresplan als eigene Zeile «Abos» unter Fixkosten
 //   reserves   früher Rücklagen [{ name, target, due, start, catId }] – beim Laden zu Töpfen (goal) übernommen
 
 export const GROUPS = [
@@ -47,14 +50,14 @@ const zeros = () => Array(12).fill(0);
 export function emptyData(scope) {
   return {
     categories: (DEFAULTS[scope] || DEFAULTS.personal).map(([group, name]) => ({ id: fid(), name, group })),
-    plans: {}, entries: [], reserves: [],
+    plans: {}, entries: [], reserves: [], abos: [],
   };
 }
 
 export function loadData(scope, storage = globalThis.localStorage) {
   try {
     const raw = JSON.parse(storage.getItem(KEY(scope)));
-    if (raw && Array.isArray(raw.categories)) return migrateReserves({ plans: {}, entries: [], reserves: [], ...raw });
+    if (raw && Array.isArray(raw.categories)) return migrateReserves({ plans: {}, entries: [], reserves: [], abos: [], ...raw });
   } catch { /* privates Fenster oder kaputt: neu anfangen */ }
   return emptyData(scope);
 }
@@ -131,6 +134,20 @@ export function istOf(data, year) {
   return out;
 }
 
+// Abos: was in einem Monat anfällt (monatliche immer, jährliche nur aktiviert), und je Monat eines Jahres
+export const ABO_CAT = { id: '__abos', name: 'Abos', group: 'fixed' };
+const aboKey = (year, month) => `${year}-${String(month + 1).padStart(2, '0')}`;
+export const aboActive = (a, year, month) => a.rhythm !== 'y' || Boolean(a.active?.[aboKey(year, month)]);
+export const aboMonth = (data, year, month) => (data.abos || []).reduce((s, a) => s + (aboActive(a, year, month) ? a.amount : 0), 0);
+export const aboYear = (data, year) => zeros().map((_, m) => aboMonth(data, year, m));
+export function toggleAbo(a, year, month) {
+  const k = aboKey(year, month);
+  a.active ||= {};
+  if (a.active[k]) delete a.active[k];
+  else a.active[k] = true;
+  return Boolean(a.active[k]);
+}
+
 // Summen je Monat: Einnahmen, Ausgaben (alles andere), Überschuss, je Gruppe – aus dem Plan oder dem Erfassten
 export function yearSums(data, year, source = 'plan') {
   const inc = zeros(); const out = zeros(); const byGroup = Object.fromEntries(GROUPS.map(([g]) => [g, zeros()]));
@@ -141,6 +158,8 @@ export function yearSums(data, year, source = 'plan') {
       if (byGroup[c.group]) byGroup[c.group][m] += v;
     });
   }
+  // Abos zählen im Plan (erfasst wird, was wirklich abgebucht wurde)
+  if (!ist) aboYear(data, year).forEach((v, m) => { out[m] += v; byGroup.fixed[m] += v; });
   const diff = inc.map((v, m) => v - out[m]);
   const total = (a) => a.reduce((s, v) => s + v, 0);
   return { inc, out, diff, byGroup, incTotal: total(inc), outTotal: total(out), diffTotal: total(diff) };
@@ -156,6 +175,8 @@ export function monthSummary(data, year, month) {
   const ist = {};
   for (const e of data.entries) if (e.date?.startsWith(key)) ist[e.catId] = (ist[e.catId] || 0) + e.amount;
   const rows = data.categories.map((c) => ({ cat: c, plan: planOf(data, year, c.id)[month], ist: ist[c.id] || 0 }));
+  const abos = aboMonth(data, year, month);
+  if (abos) rows.push({ cat: ABO_CAT, plan: abos, ist: 0 });
   const income = rows.filter((r) => r.cat.group === 'income');
   const spend = rows.filter((r) => r.cat.group !== 'income');
   const sum = (a, k) => a.reduce((s, r) => s + r[k], 0);
