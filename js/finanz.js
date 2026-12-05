@@ -175,8 +175,7 @@ export function monthSummary(data, year, month) {
   const ist = {};
   for (const e of data.entries) if (e.date?.startsWith(key)) ist[e.catId] = (ist[e.catId] || 0) + e.amount;
   const rows = data.categories.map((c) => ({ cat: c, plan: planOf(data, year, c.id)[month], ist: ist[c.id] || 0 }));
-  const abos = aboMonth(data, year, month);
-  if (abos) rows.push({ cat: ABO_CAT, plan: abos, ist: 0 });
+  const aboPlan = aboMonth(data, year, month); // Abos separat, nicht in Plan/Ausgaben gemischt
   const income = rows.filter((r) => r.cat.group === 'income');
   const spend = rows.filter((r) => r.cat.group !== 'income');
   const sum = (a, k) => a.reduce((s, r) => s + r[k], 0);
@@ -187,8 +186,8 @@ export function monthSummary(data, year, month) {
   const committed = spend.reduce((s, r) => s + Math.max(r.plan, r.ist), 0);
   const uncategorized = data.entries.filter((e) => e.date?.startsWith(key) && !data.categories.some((c) => c.id === e.catId)).reduce((s, e) => s + e.amount, 0);
   return {
-    rows, income, spend, incomePlan, incomeIst, outPlan, outIst: outIst + uncategorized,
-    left: (incomeIst || incomePlan) - committed - uncategorized,
+    rows, income, spend, incomePlan, incomeIst, outPlan, aboPlan, outIst: outIst + uncategorized,
+    left: (incomeIst || incomePlan) - committed - aboPlan - uncategorized,
   };
 }
 

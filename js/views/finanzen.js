@@ -7,7 +7,7 @@ import { refresh, state } from '../store.js';
 import { closeSheet, esc, icon, money, openSheet, toast } from '../ui.js';
 import { todayKey } from '../dates.js';
 import {
-  ABO_CAT, GROUPS, aboActive, aboMonth, aboYear, fid, fillYear, francs, groupName, isOpenBill, istOf, loadData, monthEntries, monthSummary, othersShare, parseAmount,
+  GROUPS, aboActive, aboMonth, aboYear, fid, fillYear, francs, groupName, isOpenBill, istOf, loadData, monthEntries, monthSummary, othersShare, parseAmount,
   planOf, potStatus, saveData, setPlan, shareOf, toggleAbo, yearSums,
 } from '../finanz.js';
 
@@ -149,7 +149,7 @@ function entryForm() {
 }
 
 function budgetRows(s) {
-  const rows = s.spend.filter((r) => r.cat !== ABO_CAT && (r.plan || r.ist));
+  const rows = s.spend.filter((r) => r.plan || r.ist);
   if (!rows.length) return '<p class="muted small" style="margin:0">Noch nichts geplant – im Jahresplan Beträge eintragen.</p>';
   return rows.map((r) => {
     const pct = r.plan ? Math.min(100, (r.ist / r.plan) * 100) : (r.ist ? 100 : 0);
@@ -199,10 +199,10 @@ const abos = (d) => [...(d.abos || [])].sort((a, b) => (a.rhythm === 'y') - (b.r
 // Karte im Monat: monatliche zählen automatisch, jährliche mit Kästchen für diesen Monat aktivieren
 function abosMini(d) {
   const list = abos(d);
-  if (!list.length) return `<div class="card fin-card"><div class="fin-card-h"><h3>Abos</h3></div><p class="muted small" style="margin:0">Streaming, Handy, Zeitung … – monatliche zählen automatisch, jährliche aktivierst du im Monat, in dem sie fällig sind.</p><button type="button" class="btn btn-sm" style="margin-top:10px" data-action="finPage" data-id="abos">Abo erfassen</button></div>`;
+  if (!list.length) return `<div class="card fin-card fin-abos"><div class="fin-card-h"><h3>Abos</h3></div><p class="muted small" style="margin:0">Streaming, Handy, Zeitung … – monatliche zählen automatisch, jährliche aktivierst du im Monat, in dem sie fällig sind.</p><button type="button" class="btn btn-sm" style="margin-top:10px" data-action="finPage" data-id="abos">Abo erfassen</button></div>`;
   const monthly = list.filter((a) => a.rhythm !== 'y');
   const yearly = list.filter((a) => a.rhythm === 'y');
-  return `<div class="card fin-card"><div class="fin-card-h"><h3>Abos · ${MONTHS[ui.month]} ${francs(aboMonth(d, ui.year, ui.month))}</h3><button type="button" class="link-btn" data-action="finPage" data-id="abos">Alle</button></div>
+  return `<div class="card fin-card fin-abos"><div class="fin-card-h"><h3>Abos · ${MONTHS[ui.month]} ${francs(aboMonth(d, ui.year, ui.month))}</h3><button type="button" class="link-btn" data-action="finPage" data-id="abos">Alle</button></div>
     ${monthly.length ? `<div class="fin-abo"><span><b>Monatlich</b><small>${monthly.length} ${monthly.length === 1 ? 'Abo' : 'Abos'} · zählen automatisch</small></span><b>${francs(monthly.reduce((s, a) => s + a.amount, 0))}</b></div>` : ''}
     ${yearly.length ? `<p class="muted small fin-abo-hint">Jährlich – im ${MONTHS_LONG[ui.month]} fällig?</p>${yearly.map((a) => {
       const on = aboActive(a, ui.year, ui.month);
@@ -278,13 +278,15 @@ function monthPage() {
     <div class="fin-kpis">
       ${kpi('Einnahmen', francs(s.incomeIst || s.incomePlan), s.incomeIst ? (s.incomePlan ? `geplant ${francs(s.incomePlan)}` : 'erfasst') : 'geplant')}
       ${kpi('Geplant', francs(s.outPlan), 'inkl. Töpfe')}
+      ${kpi('Abos', francs(s.aboPlan), 'separat, siehe unten', 'lilac')}
       ${kpi('Ausgegeben', francs(s.outIst), s.spend.some((r) => r.ist > r.plan) ? `<span class="neg">${esc(s.spend.filter((r) => r.ist > r.plan).map((r) => r.cat.name).slice(0, 2).join(', '))} über Plan</span>` : '')}
     </div>
+    ${abosMini(d)}
     ${ui.entryOpen ? entryForm() : `<button type="button" class="btn btn-primary btn-block fin-entry-open" data-action="finEntryToggle">${icon('plus', 'icon-sm')} Ausgabe oder Rechnung erfassen</button>`}
     <div class="fin-cols">
       <div class="card fin-card"><div class="fin-card-h"><h3>Plan und Ist je Kategorie</h3><small class="muted">Balken = ausgegeben</small></div>${budgetRows(s)}
         <div class="fin-card-h" style="margin-top:18px"><h3>Buchungen</h3></div>${entriesHtml(monthEntries(d, ui.year, ui.month))}</div>
-      <div class="fin-side">${abosMini(d)}${potsMini(d)}</div>
+      <div class="fin-side">${potsMini(d)}</div>
     </div>`;
 }
 
