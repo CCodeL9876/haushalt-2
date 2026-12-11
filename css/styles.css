@@ -1949,24 +1949,24 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .kartei { list-style: none; margin: 0 0 6px; padding: 0; }
 .kk-card {
   position: relative; --kk-bg: var(--tile-2-bg); background: var(--kk-bg); color: var(--tile-text);
-  border-radius: 22px 22px 0 0; margin-top: -18px; padding-bottom: 18px; box-shadow: 0 -3px 0 rgba(15, 61, 53, 0.08);
+  /* Jede Karte schiebt sich 18px unter die nächste; deren Reiter liegt im unteren Rand dieser Karte – ohne Lücken dazwischen */
+  --tab-h: calc(30 * var(--u)); --kk-lap: 18px;
+  border-radius: 22px 22px 0 0; margin-top: calc(-1 * var(--kk-lap)); padding-bottom: calc(var(--kk-lap) + var(--tab-h));
 }
-.kk-card:first-child { margin-top: 0; }
-.kk-card:last-child { border-radius: 22px; padding-bottom: 0; }
+.kk-card:first-child { margin-top: calc(var(--tab-h) + 8px); }
+.kk-card:last-child { border-radius: 22px; padding-bottom: 4px; }
 .kk-card:nth-child(3n+1) { --tile-text: var(--dt-text); --text: var(--dt-text); --text-soft: var(--dt-muted); --muted: var(--dt-muted); --minus: var(--dt-minus); --accent-text: var(--dt-link); --check-border: var(--dt-check); --kk-bg: var(--tile-1-bg); }
 .kk-card:nth-child(3n+3) { --tile-text: var(--dt-text); --text: var(--dt-text); --text-soft: var(--dt-muted); --muted: var(--dt-muted); --minus: var(--dt-minus); --accent-text: var(--dt-link); --check-border: var(--dt-check); --kk-bg: var(--tile-3-bg); }
 .kartei-personal .kk-card:nth-child(3n+1) { --tile-text: var(--dt-text); --text: var(--dt-text); --text-soft: var(--dt-muted); --muted: var(--dt-muted); --minus: var(--dt-minus); --accent-text: var(--dt-link); --check-border: var(--dt-check); --kk-bg: var(--tile-3-bg); }
 .kartei-personal .kk-card:nth-child(3n+3) { --tile-text: var(--dt-text); --text: var(--dt-text); --text-soft: var(--dt-muted); --muted: var(--dt-muted); --minus: var(--dt-minus); --accent-text: var(--dt-link); --check-border: var(--dt-check); --kk-bg: var(--tile-1-bg); }
-.kk-card.is-up { border-radius: 22px; padding-bottom: 14px; margin-bottom: 0; z-index: 1; }
-.kk-card.is-up + .kk-card { margin-top: -4px; }
+.kk-card.is-up { padding-bottom: calc(var(--kk-lap) + var(--tab-h) + 8px); }
+.kk-card.is-up:last-child { padding-bottom: 14px; }
 .kk-head {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 12px 16px 6px;
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 38px; padding: 5px 16px 1px;
   border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer;
 }
-.kk-text { flex: 1; min-width: 0; }
-.kk-text strong { display: block; font-size: var(--fs-lg); font-weight: 800; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kk-text small { display: block; font-size: var(--fs-xs); font-weight: 600; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kk-text small.tile-overdue { color: var(--minus); opacity: 1; }
+.kk-text { flex: 1; min-width: 0; font-size: var(--fs-sm); font-weight: 600; color: color-mix(in srgb, var(--tile-text) 82%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kk-text.tile-overdue { color: var(--minus); }
 .kk-count { flex: none; min-width: 28px; text-align: right; font-size: var(--fs-2xl); font-weight: 800; font-variant-numeric: tabular-nums; }
 .kk-peek { list-style: none; margin: 4px 0 0; padding: 0 12px; display: grid; gap: 6px; }
 .kk-peek li {
@@ -1992,18 +1992,13 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .pic-opt[aria-pressed="true"] { border-color: var(--text); }
 
 /* ---------- Karteikasten-Reiter mit Symbol (js/listicons.js) ---------- */
-/* Karten überlappen wie bisher; der Reiter der nächsten Karte liegt im unteren Rand der vorherigen (darum mehr Platz unten) */
-.kartei .kk-card { padding-bottom: 44px; }
-.kartei .kk-card:first-child { margin-top: 30px; }
-.kartei .kk-card:last-child { padding-bottom: 0; }
-.kartei .kk-card.is-up { padding-bottom: 14px; }
-.kartei .kk-card.is-up + .kk-card { margin-top: 32px; }
+/* Der Reiter trägt den Namen der Liste (auf der Karte stehen nur Stand und Anzahl) und gehört zum Knopf der Karte */
 .kk-tab {
-  position: absolute; bottom: 100%; left: calc(14px + var(--tab-x, 0%)); max-width: 46%; height: 26px; padding: 0 11px;
-  display: flex; align-items: center; gap: 5px; border-radius: 11px 11px 0 0; background: var(--kk-bg); color: var(--tile-text);
-  font-size: var(--fs-2xs); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  position: absolute; bottom: calc(100% - 1px); left: calc(14px + var(--tab-x, 0%)); max-width: calc(100% - 28px - var(--tab-x, 0%)); height: var(--tab-h);
+  padding: 3px 13px 0; display: flex; align-items: center; gap: 7px; border-radius: 13px 13px 0 0; background: var(--kk-bg); color: var(--tile-text);
 }
-.kk-tab .icon-xs { flex: none; width: 15px; height: 15px; }
+.kk-tab strong { min-width: 0; font-size: var(--fs-base); font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kk-tab .icon-sm { flex: none; width: 17px; height: 17px; }
 .head-ic { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 6px; border-radius: 9px; background: var(--tab-active); color: var(--seg-active-text); vertical-align: -5px; }
 .head-ic .icon-sm { width: 17px; height: 17px; }
 .li-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }

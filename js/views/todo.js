@@ -155,6 +155,7 @@ function listRow(scope, list, todos, pos = {}) {
 }
 
 // ---------- Karteikasten: Listen als Karten hintereinander ----------
+// Der Reiter trägt Symbol und Namen, die Karte nur Stand und Anzahl – so liegen die Karten dicht hintereinander.
 // Eine Karte pro Abschnitt ist hochgezogen und zeigt die nächsten drei ToDos; antippen einer anderen zieht diese hoch,
 // ein zweiter Tipp (oder «Alle … öffnen») öffnet die Liste als Pinnwand. Ohne Wahl: die Liste mit dem Dringendsten.
 const karteiPick = { shared: null, personal: null };
@@ -171,10 +172,10 @@ function karteiCard(scope, list, todos, up, n = 0) {
   const show = items.slice(0, 3);
   return `
     <li class="kk-card${up ? ' is-up' : ''}">
-      <span class="kk-tab" style="--tab-x:${[0, 30, 58][n % 3]}%" aria-hidden="true">${listIconSvg(listIconKey(list), 'icon-xs')}${esc(list.name)}</span>
       <button type="button" class="kk-head" data-action="${up ? 'openList' : 'karteiPick'}" data-scope="${scope}" data-id="${esc(list.id)}" aria-expanded="${up}"
         aria-label="${esc(list.name)}, ${items.length} offen${up ? ' – Liste öffnen' : ' – Vorschau zeigen'}">
-        <span class="kk-text"><strong>${esc(list.name)}</strong><small class="${late ? 'tile-overdue' : ''}">${esc(info)}</small></span>
+        <span class="kk-tab" style="--tab-x:${[0, 15, 30][n % 3]}%">${listIconSvg(listIconKey(list), 'icon-sm')}<strong>${esc(list.name)}</strong></span>
+        <span class="kk-text${late ? ' tile-overdue' : ''}">${esc(info)}</span>
         <span class="kk-count">${items.length || icon('check', 'icon-sm')}</span>
       </button>
       ${up ? `
