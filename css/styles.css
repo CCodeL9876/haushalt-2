@@ -1945,42 +1945,6 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .pin-note.is-done::before { background: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .pin-note, .note-stamp { transition: none; } }
 
-/* ---------- ToDo-Übersicht als Karteikasten (js/views/todo.js kartei) ---------- */
-.kartei { list-style: none; margin: 0 0 6px; padding: 0; }
-.kk-card {
-  position: relative; --kk-bg: var(--tile-2-bg); background: var(--kk-bg); color: var(--tile-text);
-  /* Jede Karte schiebt sich 18px unter die nächste; deren Reiter liegt im unteren Rand dieser Karte – ohne Lücken dazwischen */
-  --tab-h: calc(30 * var(--u)); --kk-lap: 18px;
-  border-radius: 22px 22px 0 0; margin-top: calc(-1 * var(--kk-lap)); padding-bottom: calc(var(--kk-lap) + var(--tab-h));
-}
-.kk-card:first-child { margin-top: calc(var(--tab-h) + 8px); }
-.kk-card:last-child { border-radius: 22px; padding-bottom: 4px; }
-.kk-card:nth-child(3n+1) { --tile-text: var(--dt-text); --text: var(--dt-text); --text-soft: var(--dt-muted); --muted: var(--dt-muted); --minus: var(--dt-minus); --accent-text: var(--dt-link); --check-border: var(--dt-check); --kk-bg: var(--tile-1-bg); }
-.kk-card:nth-child(3n+3) { --tile-text: var(--dt-text); --text: var(--dt-text); --text-soft: var(--dt-muted); --muted: var(--dt-muted); --minus: var(--dt-minus); --accent-text: var(--dt-link); --check-border: var(--dt-check); --kk-bg: var(--tile-3-bg); }
-.kartei-personal .kk-card:nth-child(3n+1) { --tile-text: var(--dt-text); --text: var(--dt-text); --text-soft: var(--dt-muted); --muted: var(--dt-muted); --minus: var(--dt-minus); --accent-text: var(--dt-link); --check-border: var(--dt-check); --kk-bg: var(--tile-3-bg); }
-.kartei-personal .kk-card:nth-child(3n+3) { --tile-text: var(--dt-text); --text: var(--dt-text); --text-soft: var(--dt-muted); --muted: var(--dt-muted); --minus: var(--dt-minus); --accent-text: var(--dt-link); --check-border: var(--dt-check); --kk-bg: var(--tile-1-bg); }
-.kk-card.is-up { padding-bottom: calc(var(--kk-lap) + var(--tab-h) + 8px); }
-.kk-card.is-up:last-child { padding-bottom: 14px; }
-.kk-head {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 38px; padding: 5px 16px 1px;
-  border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer;
-}
-.kk-text { flex: 1; min-width: 0; font-size: var(--fs-sm); font-weight: 600; color: color-mix(in srgb, var(--tile-text) 82%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kk-text.tile-overdue { color: var(--minus); }
-.kk-count { flex: none; min-width: 28px; text-align: right; font-size: var(--fs-2xl); font-weight: 800; font-variant-numeric: tabular-nums; }
-.kk-peek { list-style: none; margin: 4px 0 0; padding: 0 12px; display: grid; gap: 6px; }
-.kk-peek li {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 12px;
-  background: color-mix(in srgb, var(--tile-text) 7%, transparent); font-size: var(--fs-sm); font-weight: 700;
-}
-.kk-peek li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kk-peek li small { flex: none; font-size: var(--fs-2xs); font-weight: 700; opacity: 0.75; }
-.kk-peek li small.tile-overdue { color: var(--minus); opacity: 1; }
-.kk-go {
-  display: inline-flex; align-items: center; gap: 4px; margin: 10px 12px 0; min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px;
-  background: var(--accent); color: var(--on-accent); font: inherit; font-size: var(--fs-xs); font-weight: 800;
-}
-
 /* ---------- Profilbilder (assets/avatars, js/ui.js avatar) ---------- */
 .avatar-pic { overflow: hidden; background: var(--chip); }
 .avatar-pic img, .me-btn.has-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1991,16 +1955,40 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 .pic-opt img, .pic-opt .avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; font-size: var(--fs-lg); }
 .pic-opt[aria-pressed="true"] { border-color: var(--text); }
 
-/* ---------- Karteikasten-Reiter mit Symbol (js/listicons.js) ---------- */
-/* Der Reiter trägt den Namen der Liste (auf der Karte stehen nur Stand und Anzahl) und gehört zum Knopf der Karte */
-.kk-tab {
-  position: absolute; bottom: calc(100% - 1px); left: calc(14px + var(--tab-x, 0%)); max-width: calc(100% - 28px - var(--tab-x, 0%)); height: var(--tab-h);
-  padding: 3px 13px 0; display: flex; align-items: center; gap: 7px; border-radius: 13px 13px 0 0; background: var(--kk-bg); color: var(--tile-text);
+/* ---------- ToDo: Symbolleiste aller Listen, darunter die Pinnwand (js/views/todo.js rail) ---------- */
+.todo-rail { position: relative; display: flex; gap: 4px; margin: -4px -16px 14px; padding: 6px 14px 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.todo-rail::-webkit-scrollbar { display: none; }
+.rail-btn {
+  flex: none; display: grid; justify-items: center; align-content: start; gap: 5px; width: calc(66 * var(--u)); padding: 0; border: 0;
+  background: none; color: var(--text); font: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.kk-tab strong { min-width: 0; font-size: var(--fs-base); font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kk-tab .icon-sm { flex: none; width: 17px; height: 17px; }
-.head-ic { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 6px; border-radius: 9px; background: var(--tab-active); color: var(--seg-active-text); vertical-align: -5px; }
-.head-ic .icon-sm { width: 17px; height: 17px; }
+.rail-ic { position: relative; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--card); transition: background .18s ease, transform .18s ease; }
+.rail-ic > .icon { width: 25px; height: 25px; }
+.rail-btn:active .rail-ic { transform: scale(0.94); }
+.rail-btn[aria-current] .rail-ic { background: var(--accent); color: var(--on-accent); }
+.rail-name { width: 100%; font-size: calc(12.5 * var(--u)); font-weight: 650; line-height: 1.2; color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-btn[aria-current] .rail-name { color: var(--text); font-weight: 800; }
+.rail-n {
+  position: absolute; top: -4px; right: -5px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; box-shadow: 0 0 0 2px var(--bg);
+  background: var(--tab-active); color: var(--seg-active-text); font-size: 13px; font-weight: 800; line-height: 22px; font-variant-numeric: tabular-nums;
+}
+.rail-n.is-late { background: var(--minus); color: var(--card); }
+.rail-lock { position: absolute; right: -3px; bottom: -2px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg); background: var(--chip); color: var(--text); }
+.rail-lock .icon-xs { width: 12px; height: 12px; }
+.rail-sep { flex: none; align-self: flex-start; width: 2px; height: 38px; margin: 8px 5px 0; border-radius: 1px; background: color-mix(in srgb, var(--text) 18%, transparent); }
+.rail-new .rail-ic { background: none; border: 2px dashed color-mix(in srgb, var(--text) 42%, transparent); }
+.todo-cur { display: flex; align-items: center; gap: 2px; margin: 0 -6px 8px 2px; }
+.todo-cur-title { flex: 1; min-width: 0; }
+.todo-cur h2 { margin: 0; font-size: var(--fs-2xl); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.todo-cur small { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.todo-foot { margin-top: 26px; }
+.todo-foot-tools { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-bottom: 8px; }
+.todo-foot-tools .btn { padding: 0 4px; }
+.todo-arrange-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 4px; }
+.todo-arrange-head p { margin: 0; font-size: var(--fs-sm); color: var(--text-soft); }
+@media (prefers-reduced-motion: reduce) { .rail-ic { transition: none; } }
+
+/* ---------- Symbol-Auswahl für Listen (js/listicons.js) ---------- */
 .li-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .li-opt { position: relative; display: grid; justify-items: center; gap: 4px; padding: 7px 2px; border: 2px solid transparent; border-radius: 14px; font-size: var(--fs-2xs); font-weight: 700; text-align: center; cursor: pointer; }
 .li-opt input { position: absolute; opacity: 0; pointer-events: none; }

@@ -1,5 +1,5 @@
 // ToDo-Listen: geteilte (für den ganzen Haushalt, in state.todolists/todos) und persönliche (nur auf diesem
-// Gerät, js/personal.js). Übersicht aller Listen → Antippen öffnet eine Liste. Ein ToDo mit Datum lässt sich
+// Gerät, js/personal.js). Oben die Symbolleiste aller Listen, darunter die Pinnwand der gewählten. Ein ToDo mit Datum lässt sich
 // in den Apple-Kalender eintragen (js/calendar.js). ToDos in geteilten Listen lassen sich einer Person zuweisen.
 
 import { memberById, refresh, state, update, uid } from '../store.js';
@@ -31,7 +31,7 @@ export const SCOPES = {
   personal: { data: personal, change: updatePersonal },
 };
 
-// { scope, id } der geöffneten Liste, sonst Übersicht. Bleibt beim Aktualisieren der App erhalten (sessionStorage:
+// { scope, id } der gewählten Liste (ohne Wahl: pickDefault). Bleibt beim Aktualisieren der App erhalten (sessionStorage:
 // gilt nur für dieses Fenster und verschwindet, wenn die App ganz geschlossen wird).
 const OPEN_KEY = 'haushalt.todoOpen';
 let open = (() => {
@@ -42,8 +42,10 @@ let open = (() => {
     return null;
   }
 })();
+let railReveal = true; // gewählte Liste in der Symbolleiste ins Bild schieben (nach einem Wechsel, nicht bei jedem Zeichnen)
 function setOpen(value) {
   open = value;
+  railReveal = true;
   try {
     if (value) sessionStorage.setItem(OPEN_KEY, JSON.stringify(value));
     else sessionStorage.removeItem(OPEN_KEY);
@@ -105,17 +107,18 @@ export function toggleTodo(scope, id, el) {
   if (cheer) celebrate(at, cheer);
 }
 
-// ---------- Übersicht ----------
+// ---------- Reihenfolge der Listen ----------
 
 // Reihenfolge der Listen: selbst gewählt (order), sonst in der Reihenfolge des Anlegens
 const listOrder = (l) => (Number.isFinite(l.order) ? l.order : 1e6 + (l.createdAt || 0) / 1e9);
 const sortedLists = (lists) => [...lists].sort((a, b) => listOrder(a) - listOrder(b));
-let arranging = null; // 'shared' | 'personal' – Abschnitt, dessen Listen gerade angeordnet werden
+let arranging = false; // die Listen selbst werden gerade angeordnet (Pfeile statt Symbolleiste)
+const visibleLists = (scope) => sortedLists(SCOPES[scope].data().lists.filter((l) => !isMerk(l))); // Merklisten: js/views/merken.js
 
 // Liste um eine Stelle verschieben und die Reihenfolge aller Listen dieses Abschnitts festhalten
 function moveList(scope, id, dir) {
   SCOPES[scope].change((d) => {
-    const lists = sortedLists(d.lists);
+    const lists = sortedLists(d.lists.filter((l) => !isMerk(l))); // nur die sichtbaren, sonst tauscht man mit einer Merkliste
     const i = lists.findIndex((l) => l.id === id);
     const j = i + dir;
     if (i < 0 || j < 0 || j >= lists.length) return;
@@ -124,118 +127,98 @@ function moveList(scope, id, dir) {
   });
 }
 
-function listRow(scope, list, todos, pos = {}) {
-  const pack = list.kind === 'pack' ? packInfo(list, todos) : null;
-  const items = pack ? todos.filter((t) => t.listId === list.id && !t.done) : todos.filter((t) => t.listId === list.id && !t.done).sort(byDue);
-  const next = !pack && items.find((t) => t.due);
-  const info = pack ? `🧳 ${pack.text}` : [
-    items.length ? `${items.length} offen` : 'Alles erledigt',
-    next ? `nächstes: ${dueLabel(next)}` : '',
-  ].filter(Boolean).join(' · ');
-  // Beim Anordnen: Pfeile statt Öffnen
-  if (arranging === scope) {
-    return `
-    <li class="list-tile is-arranging">
-      <div class="tile-row">
-        <span class="tile-main"><strong>${esc(list.name)}</strong><small>${esc(info)}</small></span>
-        <button type="button" class="icon-btn" data-action="moveList" data-scope="${scope}" data-id="${esc(list.id)}" data-dir="-1" aria-label="${esc(list.name)} nach oben"${pos.first ? ' disabled' : ''}>${icon('up', 'icon-sm')}</button>
-        <button type="button" class="icon-btn" data-action="moveList" data-scope="${scope}" data-id="${esc(list.id)}" data-dir="1" aria-label="${esc(list.name)} nach unten"${pos.last ? ' disabled' : ''}>${icon('down', 'icon-sm')}</button>
-      </div>
-    </li>`;
+// ---------- Symbolleiste: alle Listen oben, darunter gleich die Pinnwand der gewählten ----------
+// Zahl = offene ToDos, rot = etwas überfällig. Geteilte zuerst, dann (nach dem Strich, mit Schloss) die persönlichen.
+function railButton(scope, list, todos) {
+  const items = todos.filter((t) => t.listId === list.id && !t.done);
+  const late = list.kind !== 'pack' && items.some(overdue);
+  const on = open?.scope === scope && open.id === list.id;
+  const label = [list.name, items.length ? `${items.length} offen` : 'alles erledigt', late ? 'überfällig' : '', scope === 'personal' ? 'nur für mich' : ''].filter(Boolean).join(', ');
+  return `<button type="button" class="rail-btn" data-action="openList" data-scope="${scope}" data-id="${esc(list.id)}"${on ? ' aria-current="true"' : ''} aria-label="${esc(label)}">
+    <span class="rail-ic">${listIconSvg(listIconKey(list))}${items.length ? `<b class="rail-n${late ? ' is-late' : ''}">${items.length}</b>` : ''}${scope === 'personal' ? `<i class="rail-lock">${icon('lock', 'icon-xs')}</i>` : ''}</span>
+    <span class="rail-name">${esc(list.name)}</span>
+  </button>`;
+}
+
+function rail() {
+  const part = (scope) => { const { todos } = SCOPES[scope].data(); return visibleLists(scope).map((l) => railButton(scope, l, todos)).join(''); };
+  const shared = part('shared');
+  const mine = part('personal');
+  if (railReveal) {
+    railReveal = false;
+    setTimeout(() => {
+      const bar = document.querySelector('.todo-rail');
+      const btn = bar?.querySelector('[aria-current]');
+      if (!btn) return;
+      const x = btn.offsetLeft - bar.offsetLeft;
+      if (x < bar.scrollLeft + 16) bar.scrollLeft = x - 16;
+      else if (x + btn.offsetWidth > bar.scrollLeft + bar.clientWidth - 40) bar.scrollLeft = x + btn.offsetWidth - bar.clientWidth + 40;
+    });
   }
-  // Farbige Kachel (Farbe reihum, css: .list-tile) – hebt sich von den hellen ToDo-Punkten ab
-  return `
-    <li class="list-tile">
-      <button type="button" data-action="openList" data-scope="${scope}" data-id="${esc(list.id)}">
-        <span class="tile-count" aria-label="${items.length} offen">${items.length || icon('check', 'icon-sm')}</span>
-        <span class="tile-main"><strong>${esc(list.name)}</strong><small class="${items.some(overdue) ? 'tile-overdue' : ''}">${esc(info)}</small></span>
-        ${icon('right', 'icon-sm')}
-      </button>
-    </li>`;
+  return `<nav class="todo-rail" data-keep-scroll="todo-rail" aria-label="ToDo-Listen">
+    ${shared}${shared && mine ? '<span class="rail-sep" aria-hidden="true"></span>' : ''}${mine}
+    <button type="button" class="rail-btn rail-new" data-action="newList"><span class="rail-ic">${icon('plus')}</span><span class="rail-name">Neu</span></button>
+  </nav>`;
 }
 
-// ---------- Karteikasten: Listen als Karten hintereinander ----------
-// Der Reiter trägt Symbol und Namen, die Karte nur Stand und Anzahl – so liegen die Karten dicht hintereinander.
-// Eine Karte pro Abschnitt ist hochgezogen und zeigt die nächsten drei ToDos; antippen einer anderen zieht diese hoch,
-// ein zweiter Tipp (oder «Alle … öffnen») öffnet die Liste als Pinnwand. Ohne Wahl: die Liste mit dem Dringendsten.
-const karteiPick = { shared: null, personal: null };
-
-function karteiCard(scope, list, todos, up, n = 0) {
-  const pack = list.kind === 'pack' ? packInfo(list, todos) : null;
-  const items = todos.filter((t) => t.listId === list.id && !t.done).sort(pack ? () => 0 : byOrder);
-  const next = !pack && [...items].sort(byDue).find((t) => t.due && !overdue(t));
-  const late = items.some(overdue);
-  const info = pack ? `🧳 ${pack.text}` : [
-    late ? `${items.filter(overdue).length} überfällig` : '',
-    next ? `nächstes ${dueLabel(next).replace(' · ', ', ').replace(/^(Heute|Morgen)/, (w) => w.toLowerCase())}` : late ? '' : items.length ? 'ohne Datum' : 'Alles erledigt',
-  ].filter(Boolean).join(' · ');
-  const show = items.slice(0, 3);
-  return `
-    <li class="kk-card${up ? ' is-up' : ''}">
-      <button type="button" class="kk-head" data-action="${up ? 'openList' : 'karteiPick'}" data-scope="${scope}" data-id="${esc(list.id)}" aria-expanded="${up}"
-        aria-label="${esc(list.name)}, ${items.length} offen${up ? ' – Liste öffnen' : ' – Vorschau zeigen'}">
-        <span class="kk-tab" style="--tab-x:${[0, 15, 30][n % 3]}%">${listIconSvg(listIconKey(list), 'icon-sm')}<strong>${esc(list.name)}</strong></span>
-        <span class="kk-text${late ? ' tile-overdue' : ''}">${esc(info)}</span>
-        <span class="kk-count">${items.length || icon('check', 'icon-sm')}</span>
-      </button>
-      ${up ? `
-        ${show.length ? `<ol class="kk-peek">${show.map((t) => `<li><span>${esc(t.title)}</span>${t.due && !pack ? `<small class="${overdue(t) ? 'tile-overdue' : ''}">${esc(dueLabel(t).split(' · ')[0])}</small>` : ''}</li>`).join('')}</ol>` : ''}
-        <button type="button" class="kk-go" data-action="openList" data-scope="${scope}" data-id="${esc(list.id)}">${items.length > show.length ? `Alle ${items.length} öffnen` : 'Liste öffnen'} ${icon('right', 'icon-sm')}</button>` : ''}
-    </li>`;
+// Ohne Wahl (App frisch gestartet, Liste gelöscht): die Liste mit dem Dringendsten, sonst die erste
+function pickDefault() {
+  const all = ['shared', 'personal'].flatMap((scope) => {
+    const { todos } = SCOPES[scope].data();
+    return visibleLists(scope).map((l) => ({ scope, id: l.id, due: l.kind === 'pack' ? '9999' : todos.filter((t) => t.listId === l.id && !t.done && t.due).map((t) => t.due).sort()[0] || '9999' }));
+  });
+  const best = all.sort((a, b) => a.due.localeCompare(b.due))[0];
+  if (best) setOpen({ scope: best.scope, id: best.id });
 }
 
-function kartei(scope, lists, todos) {
-  // Dringendste zuerst hochziehen: überfällig, dann frühestes Datum, sonst die erste Liste
-  const urgency = (l) => {
-    const open = todos.filter((t) => t.listId === l.id && !t.done && t.due && l.kind !== 'pack');
-    return open.length ? open.map((t) => t.due).sort()[0] : '9999';
-  };
-  let up = lists.find((l) => l.id === karteiPick[scope]);
-  if (!up) up = [...lists].sort((a, b) => urgency(a).localeCompare(urgency(b)))[0];
-  return `<ul class="kartei kartei-${scope}">${lists.map((l, n) => karteiCard(scope, l, todos, l === up, n)).join('')}</ul>`;
-}
-
-function overview() {
-  const shared = SCOPES.shared.data();
-  const mine = SCOPES.personal.data();
-  const section = (scope, d, title, hint) => {
-    const lists = sortedLists(d.lists.filter((l) => !isMerk(l))); // Merklisten stehen unter Merken (js/views/merken.js)
-    const tools = arranging === scope
-      ? `<button type="button" class="btn btn-primary btn-sm" data-action="arrange" data-scope="">Fertig</button>`
-      : `${lists.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm" data-action="arrange" data-scope="${scope}" aria-label="Listen anordnen">${icon('sort', 'icon-sm')}<span class="btn-label"> Anordnen</span></button>` : ''}
-         <button type="button" class="btn btn-ghost btn-sm" data-action="newList" data-scope="${scope}">${icon('plus', 'icon-sm')} Neue Liste</button>`;
-    return `
-    <h2 class="section-title">${title}<span class="title-tools">${tools}</span></h2>
-    <p class="muted small todo-hint">${icon(scope === 'personal' ? 'lock' : 'users', 'icon-sm')}${arranging === scope ? 'Mit den Pfeilen verschieben, dann „Fertig“' : hint}</p>
-    ${lists.length
-      ? (arranging === scope
-        ? `<ul class="list-tiles list-tiles-${scope}">${lists.map((l, n) => listRow(scope, l, d.todos, { first: n === 0, last: n === lists.length - 1 })).join('')}</ul>`
-        : kartei(scope, lists, d.todos))
-      : `<button type="button" class="todo-empty" data-action="newList" data-scope="${scope}">Noch keine Liste – hier eine anlegen</button>`}`;
-  };
-  return `
-    ${section('shared', shared, 'Geteilt', 'Für alle im Haushalt')}
-    ${section('personal', mine, 'Nur für mich', syncEnabled() ? 'Nur für dich – verschlüsselt auf deinen Geräten' : 'Nur für dich – auf diesem Gerät')}
-    ${syncWasLost() ? '<p class="small amount-minus todo-hint">Auf einem anderen Gerät wurde ein neues Passwort gesetzt. Abgleich hier neu einrichten.</p>' : ''}
-    ${syncAvailable() ? `<button type="button" class="btn btn-ghost btn-sm todo-sync" data-action="sync">${icon('refresh', 'icon-sm')} ${syncEnabled() ? 'Abgleich verwalten' : 'Auf meinen Geräten abgleichen'}</button>` : ''}
+// Unter der Pinnwand: was alle Listen betrifft
+function railFoot() {
+  const many = visibleLists('shared').length > 1 || visibleLists('personal').length > 1;
+  const tools = [
+    many ? `<button type="button" class="btn btn-ghost btn-sm" data-action="arrange">${icon('sort', 'icon-sm')} Listen anordnen</button>` : '',
+    syncAvailable() ? `<button type="button" class="btn btn-ghost btn-sm" data-action="sync">${icon('refresh', 'icon-sm')} ${syncEnabled() ? 'Abgleich verwalten' : 'Persönliche Listen abgleichen'}</button>` : '',
+  ].join('');
+  return `<div class="todo-foot">
+    ${tools ? `<div class="todo-foot-tools">${tools}</div>` : ''}
     ${pushConfigured() ? `
       <button type="button" class="reminder-row" data-action="reminder">
         ${icon('bell')}
         <span><strong>Morgen-Erinnerung</strong><small>${esc(reminderSummary() || 'Jeden Morgen die ToDos einer Liste als Mitteilung')}</small></span>
         ${icon('right', 'icon-sm')}
-      </button>` : ''}`;
+      </button>` : ''}
+  </div>`;
+}
+
+// Listen anordnen: beide Abschnitte mit Pfeilen
+function arrangeView() {
+  const part = (scope, title) => {
+    const lists = visibleLists(scope);
+    return lists.length ? `
+      <h2 class="section-title">${title}</h2>
+      <ul class="list-tiles list-tiles-${scope}">${lists.map((l, n) => `
+        <li class="list-tile is-arranging"><div class="tile-row">
+          <span class="tile-main"><strong>${esc(l.name)}</strong></span>
+          <button type="button" class="icon-btn" data-action="moveList" data-scope="${scope}" data-id="${esc(l.id)}" data-dir="-1" aria-label="${esc(l.name)} nach vorne"${n === 0 ? ' disabled' : ''}>${icon('up', 'icon-sm')}</button>
+          <button type="button" class="icon-btn" data-action="moveList" data-scope="${scope}" data-id="${esc(l.id)}" data-dir="1" aria-label="${esc(l.name)} nach hinten"${n === lists.length - 1 ? ' disabled' : ''}>${icon('down', 'icon-sm')}</button>
+        </div></li>`).join('')}</ul>` : '';
+  };
+  return `<div class="todo-arrange-head"><p>Oben in der Liste heisst vorne in der Leiste.</p><button type="button" class="btn btn-primary btn-sm" data-action="arrange">Fertig</button></div>
+    ${part('shared', 'Geteilt')}${part('personal', 'Nur für mich')}`;
 }
 
 // Neue Liste: Name abfragen, dann gleich öffnen
-function newList(scope) {
+function newList() {
   let iconPicked = false;
   const form = openSheet({
-    title: scope === 'personal' ? 'Neue persönliche Liste' : 'Neue geteilte Liste',
+    title: 'Neue Liste',
     body: `
       <label class="field"><span>Name</span>
-        <input class="input" name="name" required maxlength="60" autocomplete="off" placeholder="${scope === 'personal' ? 'z. B. Geschenke, Arbeit' : 'z. B. Putzplan, Ferien'}">
+        <input class="input" name="name" required maxlength="60" autocomplete="off" placeholder="z. B. Putzplan, Garten, Arbeit">
       </label>
-      <p class="muted small" style="margin:0 0 12px">${scope === 'personal' ? 'Nur du siehst diese Liste.' : 'Alle im Haushalt sehen und bearbeiten diese Liste.'}</p>
+      <div class="seg seg-wide" role="radiogroup" aria-label="Für wen">
+        <label class="seg-btn"><input type="radio" name="scope" value="shared" checked>${icon('users', 'icon-sm')} Geteilt</label>
+        <label class="seg-btn"><input type="radio" name="scope" value="personal">${icon('lock', 'icon-sm')} Nur für mich</label>
+      </div>
       <div class="seg seg-wide" role="radiogroup" aria-label="Listenart">
         <label class="seg-btn"><input type="radio" name="kind" value="todo" checked>${icon('check', 'icon-sm')} ToDo</label>
         <label class="seg-btn"><input type="radio" name="kind" value="pack">🧳 Packliste</label>
@@ -261,6 +244,7 @@ function newList(scope) {
     onSubmit(data) {
       const name = String(data.get('name')).trim();
       if (!name) return false;
+      const scope = data.get('scope') === 'personal' ? 'personal' : 'shared';
       const id = uid();
       const pack = data.get('kind') === 'pack';
       const iconKey = !pack && (iconPicked ? validIcon(data.get('icon')) : guessListIcon(name).key);
@@ -444,13 +428,13 @@ function listView(scope, list, d) {
   const done = showOldDone ? allDone : allDone.filter(recentDone);
   const hidden = allDone.length - done.length;
   const head = `
-    <div class="todo-head">
-      <button type="button" class="icon-btn" data-action="back" aria-label="Zurück zu allen Listen">${icon('left')}</button>
-      <div class="todo-head-title">
-        <strong><span class="head-ic">${listIconSvg(listIconKey(list), 'icon-sm')}</span>${esc(list.name)}</strong>
-        <small class="muted">${scope === 'personal' ? `${icon('lock', 'icon-xs')} Nur für mich` : `${icon('users', 'icon-xs')} Geteilt`}${list.kind === 'pack' ? ' · 🧳 Packliste' : ''}</small>
+    <div class="todo-cur">
+      <div class="todo-cur-title">
+        <h2>${esc(list.name)}</h2>
+        <small>${scope === 'personal' ? `${icon('lock', 'icon-xs')} Nur für mich` : `${icon('users', 'icon-xs')} Geteilt`}${list.kind === 'pack' ? ' · Packliste' : ''}</small>
       </div>
-      <button type="button" class="icon-btn" data-action="editList" aria-label="Liste umbenennen oder löschen">${icon('settings')}</button>
+      ${list.kind !== 'pack' && openItems.length > 1 && !arrangingTodos ? `<button type="button" class="icon-btn" data-action="arrangeTodos" aria-label="ToDos anordnen">${icon('sort')}</button>` : ''}
+      <button type="button" class="icon-btn" data-action="editList" aria-label="Liste bearbeiten: Name, Symbol, Art, löschen">${icon('settings')}</button>
     </div>
   `;
   if (list.kind === 'pack') return packView(scope, list, d, head);
@@ -459,11 +443,9 @@ function listView(scope, list, d) {
       <input class="input" id="todo-input" name="title" placeholder="Was ist zu tun?" autocomplete="off" enterkeyhint="done" required maxlength="120">
       <button type="submit" class="btn btn-primary" aria-label="Hinzufügen">${icon('plus')}</button>
     </form>
-    ${openItems.length > 1 ? `<div class="todo-tools">
-      ${arrangingTodos
-        ? `${sorted ? `<button type="button" class="btn btn-ghost btn-sm" data-action="sortByDate">Nach Datum</button>` : ''}
-           <button type="button" class="btn btn-primary btn-sm" data-action="arrangeTodos">Fertig</button>`
-        : `<button type="button" class="btn btn-ghost btn-sm" data-action="arrangeTodos">${icon('sort', 'icon-sm')} Anordnen</button>`}
+    ${arrangingTodos ? `<div class="todo-tools">
+      ${sorted ? `<button type="button" class="btn btn-ghost btn-sm" data-action="sortByDate">Nach Datum</button>` : ''}
+      <button type="button" class="btn btn-primary btn-sm" data-action="arrangeTodos">Fertig</button>
     </div>` : ''}
     ${openItems.length
       ? (arrangingTodos ? `<ul class="list">${openItems.map((t, n) => arrangeItem(t, n, openItems.length)).join('')}</ul>` : board(openItems))
@@ -477,7 +459,7 @@ function listView(scope, list, d) {
         : showOldDone && allDone.some((t) => !recentDone(t)) ? `<button type="button" class="btn btn-ghost btn-sm old-done" data-action="showOldDone">Ältere ausblenden</button>` : ''}` : ''}`;
 }
 
-// Geöffnete Liste – gibt es sie nicht mehr (auf einem anderen Gerät gelöscht), zurück zur Übersicht
+// Geöffnete Liste – gibt es sie nicht mehr (auf einem anderen Gerät gelöscht), wählt pickDefault eine andere
 function current() {
   if (!open) return null;
   const d = SCOPES[open.scope].data();
@@ -828,7 +810,7 @@ function openLinked(todoId, retry = true) {
   }, retry ? 50 : 2000);
 }
 
-// Nach dem Speichern der Morgen-Erinnerung die Übersicht auffrischen
+// Nach dem Speichern der Morgen-Erinnerung die Zeile unter der Pinnwand auffrischen
 document.addEventListener('reminderchange', () => refresh());
 
 export default {
@@ -839,31 +821,37 @@ export default {
   // Direkt in eine Liste, z. B. aus der Morgen-Erinnerung: #todo/shared/<id> oder #todo/personal/<id>
   // Mit dritter Angabe direkt ein ToDo öffnen (Link aus „Link senden“): #todo/shared/<Liste>/<ToDo>
   enter(_, [scope, id, todoId] = []) {
-    if ((scope === 'shared' || scope === 'personal') && id) setOpen({ scope, id });
+    if ((scope === 'shared' || scope === 'personal') && id) {
+      arranging = false;
+      setOpen({ scope, id });
+    }
     if (todoId) openLinked(todoId);
   },
 
   render() {
+    if (arranging) return arrangeView();
+    if (!current()) pickDefault();
     const cur = current();
-    return cur ? listView(cur.scope, cur.list, cur.d) : overview();
+    return `${rail()}
+      ${syncWasLost() ? '<p class="small amount-minus todo-hint">Auf einem anderen Gerät wurde ein neues Passwort gesetzt. Abgleich hier neu einrichten.</p>' : ''}
+      ${cur ? listView(cur.scope, cur.list, cur.d) : '<button type="button" class="todo-empty" data-action="newList">Noch keine Liste – hier eine anlegen</button>'}
+      ${railFoot()}`;
   },
 
   actions: {
     ...packActions(current),
     sync() { syncSheet(); },
-    newList(el) { newList(el.dataset.scope); },
+    newList() { newList(); },
     reminder() { openReminder(); },
-    arrange(el) {
-      arranging = el.dataset.scope || null;
+    arrange() {
+      arranging = !arranging;
       refresh();
-    },
-    karteiPick(el) {
-      karteiPick[el.dataset.scope] = el.dataset.id;
-      refresh();
+      window.scrollTo(0, 0);
     },
     moveList(el) { moveList(el.dataset.scope, el.dataset.id, Number(el.dataset.dir)); },
     openList(el) {
       arrangingTodos = false;
+      showOldDone = false;
       setOpen({ scope: el.dataset.scope, id: el.dataset.id });
       refresh();
       window.scrollTo(0, 0);
@@ -886,13 +874,6 @@ export default {
     showOldDone() {
       showOldDone = !showOldDone;
       refresh();
-    },
-    back() {
-      showOldDone = false;
-      arrangingTodos = false;
-      setOpen(null);
-      refresh();
-      window.scrollTo(0, 0);
     },
     toggle(el) {
       if (open) toggleTodo(open.scope, el.dataset.id, el);
