@@ -85,6 +85,7 @@
   --go: #46D36B;             /* «Einkaufsmodus starten»: Leuchtgrün */
   --on-go: #0F3D35;
   --dock: #0F3D35;           /* Tab-Leiste */
+  --dock-shadow: 0 10px 30px -12px rgba(15, 61, 53, 0.45);
   --tab-text: #C9D8CF;
   --tab-on-bg: #46D36B;      /* aktiver Bereich in der Tab-Leiste */
   --tab-on-text: #0F3D35;
@@ -115,7 +116,7 @@
     --shadow: none;
     --shadow-lg: 0 -10px 40px rgba(0, 0, 0, 0.5);
     --hero: #F5E98A; --on-hero: #0B2B25; --hero-accent: #1B6E4B; --hero-neg: #B23A2A; --go: #46D36B; --on-go: #0B2B25;
-    --dock: #06201B; --tab-text: #A9BCA8; --tab-on-bg: #46D36B; --tab-on-text: #0B2B25;
+    --dock: #06201B; --dock-shadow: inset 0 0 0 1px rgba(245, 233, 138, 0.22), 0 10px 30px -12px rgba(0, 0, 0, 0.6); --tab-text: #A9BCA8; --tab-on-bg: #46D36B; --tab-on-text: #0B2B25;
     color-scheme: dark;
   }
 }
@@ -139,7 +140,7 @@
   --shadow: none;
   --shadow-lg: 0 -10px 40px rgba(0, 0, 0, 0.5);
   --hero: #F5E98A; --on-hero: #0B2B25; --hero-accent: #1B6E4B; --hero-neg: #B23A2A; --go: #46D36B; --on-go: #0B2B25;
-  --dock: #06201B; --tab-text: #A9BCA8; --tab-on-bg: #46D36B; --tab-on-text: #0B2B25;
+  --dock: #06201B; --dock-shadow: inset 0 0 0 1px rgba(245, 233, 138, 0.22), 0 10px 30px -12px rgba(0, 0, 0, 0.6); --tab-text: #A9BCA8; --tab-on-bg: #46D36B; --tab-on-text: #0B2B25;
   color-scheme: dark;
 }
 
@@ -1419,7 +1420,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
    Kräftige Schrift (Bricolage Grotesque), Tannengrün für die wichtigste Fläche, Leuchtgrün nur für «an»/Hinzufügen,
    Tab-Leiste als tannengrüne Pille. Steht zuletzt, damit es die älteren Stilregeln oben übersteuert. */
 .topbar-title { font-weight: 800; letter-spacing: -0.035em; }
-.tabbar { background: var(--dock); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 10px 30px -12px rgba(15, 61, 53, 0.45); }
+.tabbar { background: var(--dock); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--dock-shadow); } /* dunkel mit feiner heller Kante, sonst verschwindet sie im Grund */
 /* Plus in Zitrone: hebt sich vom leuchtgrünen aktiven Bereich ab (die Leiste ist hell wie dunkel tannengrün) */
 .tab-plus { border-radius: 50%; background: #F5E98A; color: #0F3D35; }
 .week-dice { background: var(--card); }
