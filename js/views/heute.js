@@ -256,8 +256,10 @@ function sportStrip() {
   </section>`;
 }
 
-function todoTile() {
-  const all = dueTodos();
+// Was schon oben auf einer grossen Karte steht (heroIds: wichtig oder überfällig), kommt hier nicht nochmals
+function todoTile(heroIds) {
+  const all = dueTodos().filter(({ t }) => !heroIds.has(t.id));
+  if (!all.length && heroIds.size) return '';
   const list = all.filter((x) => !timedToday(x));
   const today = todayKey();
   const shown = list.slice(0, MAX_TODOS);
@@ -420,6 +422,7 @@ function focusCards() {
     cards.push({ kind: 'todo', card: {
       eyebrow: 'Jetzt wichtig',
       title: t.title,
+      todoId: t.id,
       note: t.due ? `fällig ${t.due < todayKey() ? 'seit' : ''} ${fmtShort(t.due)}${t.time ? ` · ${t.time}` : ''}`.replace('  ', ' ') : '',
       buttons: todoButtons(scope, t),
     } });
@@ -429,6 +432,7 @@ function focusCards() {
     cards.push({ kind: 'todo', card: {
       eyebrow: 'Überfällig',
       title: t.title,
+      todoId: t.id,
       note: days === 1 ? 'seit gestern fällig' : `seit ${days} Tagen fällig`,
       buttons: todoButtons(scope, t),
     } });
@@ -691,7 +695,7 @@ export default {
         ${wasteTile()}
         ${sportStrip()}
         ${dayTile()}
-        ${todoTile()}
+        ${todoTile(new Set(heroes.map((c) => c.hero.todoId).filter(Boolean)))}
         ${tomorrowTile()}
         ${items.some((c) => c.kind === 'fridge') ? '' : fridgeTile()}
       </div>`.replace(/\btile-auto\b/g, () => `tile-${(n++ % 2) + 1}`);

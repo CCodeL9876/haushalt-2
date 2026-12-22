@@ -345,9 +345,6 @@ label.seg-btn:has(input:focus-visible), .tpl-tile:has(input:focus-visible) { out
 .star-title { color: var(--accent-text); }
 .star-title .icon-xs { fill: currentColor; }
 .star-title::before { display: none; }
-.star-btn { color: var(--muted); opacity: 0.55; }
-.star-btn.is-on { color: var(--accent-text); opacity: 1; }
-.star-btn.is-on .icon-sm { fill: currentColor; }
 .shop-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .shop-tools .seg { margin: 0; }
 .shop-tools + .aisle-title { margin-top: 4px; }
@@ -770,7 +767,14 @@ button.plan-sum.total-toggle { float: right; }
 #view .aisle-title + .list > li { border-top-color: color-mix(in srgb, var(--tile-text) 9%, transparent); }
 #view .aisle-title + .list .check { border-color: color-mix(in srgb, var(--tile-text) 45%, transparent); }
 #view .aisle-title + .list .list-main small, #view .aisle-title + .list .icon-btn { color: color-mix(in srgb, var(--tile-text) 70%, transparent); }
-#view .aisle-title + .list .star-btn.is-on { color: var(--tile-text); }
+/* Einkaufsliste: ruhige helle Karten statt Kachelfarben (Packliste und Begriffe bleiben farbig) */
+#view .aisle-title + .list.shop-list { --tile-text: var(--lt-text); --text: var(--lt-text); --text-soft: var(--lt-muted); --muted: var(--lt-muted); --minus: var(--lt-minus); --accent-text: var(--lt-link); --check-border: var(--lt-check); background: var(--card); }
+.shop-list > li { position: relative; min-height: 46px; padding-top: 1px; padding-bottom: 1px; }
+.shop-list .qty-pill { background: var(--chip); color: var(--text); }
+/* × nur am Computer; am Handy löscht Wischen nach links oder das Fenster beim Antippen (für VoiceOver bleibt der Knopf da) */
+@media not all and (hover: hover) and (pointer: fine) {
+  .swipe-only { position: absolute; width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+}
 .qty-pill { background: var(--hero); color: var(--on-hero); }
 .aisle-title, .section-title { text-transform: none; letter-spacing: -0.01em; font-size: var(--fs-base); font-weight: 750; color: var(--text); }
 .aisle-title::before { border-radius: 3px; }

@@ -3,7 +3,7 @@
 // beim Tippen erscheinen passende Begriffe als Vorschläge, bei leerem Feld die häufigsten.
 
 import { refresh, state, update, uid, termKey } from '../store.js';
-import { esc, icon, openSheet, toast, undoRemove } from '../ui.js';
+import { closeSheet, esc, icon, openSheet, toast, undoRemove } from '../ui.js';
 import { AISLES, aisleLabel, aisleOf, aisleOrder } from '../aisles.js';
 import { addDays, dateKey, fmtShort, todayKey } from '../dates.js';
 import { glutenFree, isStaple, splitIngredient } from '../ingredients.js';
@@ -351,7 +351,8 @@ function modeHtml(open) {
     <p class="mode-foot">Antippen = im Wagen · nochmals antippen = zurücklegen</p>`;
 }
 
-// Antippen des Namens: Menge, Notiz und Abteilung (nur bei offenen Artikeln)
+// Antippen des Namens: Menge, Notiz, Wichtig, Abteilung und Löschen (nur bei offenen Artikeln). Damit die Zeile ruhig
+// bleibt, steht das × bei offenen Artikeln nur am Computer; am Handy löscht Wischen nach links (js/swipe.js klickt es).
 const qtyHtml = (i) => (i.qty ? ` <span class="qty-pill">${esc(i.qty)}</span>` : '');
 const smallHtml = (i) => {
   const text = [i.note, i.done ? '' : mealsText(liveMeals(i))].filter(Boolean).join(' · ');
@@ -362,10 +363,18 @@ const item = (i) => `
     <button type="button" class="check" data-action="toggle" data-id="${esc(i.id)}" aria-label="${i.done ? 'Wieder offen' : 'Erledigt'}: ${esc(i.name)}">${icon('check', 'icon-sm')}</button>
     ${i.done
       ? `<span class="list-main">${esc(i.name)}${qtyHtml(i)}${smallHtml(i)}</span>`
-      : `<button type="button" class="list-main" data-action="aisle" data-id="${esc(i.id)}" aria-label="${esc(i.name)}${i.qty ? ` (${esc(i.qty)})` : ''} – Menge, Notiz, Abteilung">${esc(i.name)}${qtyHtml(i)}${smallHtml(i)}</button>`}
-    ${i.done ? '' : `<button type="button" class="icon-btn star-btn${i.star ? ' is-on' : ''}" data-action="star" data-id="${esc(i.id)}" aria-pressed="${Boolean(i.star)}" aria-label="${esc(i.name)} ${i.star ? 'nicht mehr wichtig' : 'als wichtig markieren'}">${icon('star', 'icon-sm')}</button>`}
-    <button type="button" class="icon-btn" data-action="remove" data-id="${esc(i.id)}" aria-label="${esc(i.name)} löschen">${icon('x', 'icon-sm')}</button>
+      : `<button type="button" class="list-main" data-action="aisle" data-id="${esc(i.id)}" aria-label="${esc(i.name)}${i.qty ? ` (${esc(i.qty)})` : ''} – Menge, Notiz, wichtig, Abteilung">${esc(i.name)}${qtyHtml(i)}${smallHtml(i)}</button>`}
+    <button type="button" class="icon-btn${i.done ? '' : ' swipe-only'}" data-action="remove" data-id="${esc(i.id)}" aria-label="${esc(i.name)} löschen">${icon('x', 'icon-sm')}</button>
   </li>`;
+
+function removeItem(id) {
+  let removed = [];
+  update((s) => {
+    removed = s.shopping.map((x, i) => [i, x]).filter(([, x]) => x.id === id);
+    s.shopping = s.shopping.filter((x) => x.id !== id);
+  });
+  undoRemove(`«${removed[0]?.[1].name || 'Artikel'}» gelöscht`, update, (d) => d.shopping, removed);
+}
 
 export default {
   id: 'einkauf',
@@ -386,8 +395,8 @@ export default {
     const rest = open.filter((i) => !i.star);
     const starHtml = starred.length ? `
       <h3 class="aisle-title star-title">${icon('star', 'icon-xs')} Wichtig</h3>
-      <ul class="list">${starred.map(item).join('')}</ul>` : '';
-    let openHtml = rest.length ? `${starred.length ? '<h3 class="aisle-title">Übrige</h3>' : ''}<ul class="list">${rest.map(item).join('')}</ul>` : '';
+      <ul class="list shop-list">${starred.map(item).join('')}</ul>` : '';
+    let openHtml = rest.length ? `${starred.length ? '<h3 class="aisle-title">Übrige</h3>' : ''}<ul class="list shop-list">${rest.map(item).join('')}</ul>` : '';
     if (mode === 'laden') {
       const groups = new Map(aisleOrder(state.settings).map((id) => [id, []]));
       for (const i of rest) groups.get(aisleOf(i.name, state.terms)).push(i);
@@ -395,7 +404,7 @@ export default {
         .filter(([, items]) => items.length)
         .map(([id, items]) => `
           <h3 class="aisle-title">${esc(aisleLabel(id))}</h3>
-          <ul class="list">${items.sort((a, b) => a.name.localeCompare(b.name, 'de')).map(item).join('')}</ul>`)
+          <ul class="list shop-list">${items.sort((a, b) => a.name.localeCompare(b.name, 'de')).map(item).join('')}</ul>`)
         .join('');
     }
     openHtml = starHtml + openHtml;
@@ -427,7 +436,7 @@ export default {
         <h2 class="section-title">Erledigt (${done.length})
           <button type="button" class="btn btn-ghost btn-sm" data-action="clearDone">Aufräumen</button>
         </h2>
-        <ul class="list">${done.map(item).join('')}</ul>` : ''}
+        <ul class="list shop-list">${done.map(item).join('')}</ul>` : ''}
       <button type="button" class="fab fab-card" data-action="cards" aria-label="${cards().length ? 'Kundenkarte zeigen' : 'Kundenkarte hinterlegen'}">${icon('card')}</button>`;
   },
 
@@ -493,11 +502,13 @@ export default {
               <input class="input" name="note" value="${esc(entry.note)}" placeholder="z. B. Bio, die grosse" maxlength="120" autocomplete="off">
             </label>
           </div>
+          <label class="check-field"><input type="checkbox" name="star" ${entry.star ? 'checked' : ''}><span>Wichtig – zuoberst auf der Liste</span></label>
           <div class="field"><span>Abteilung im Laden <small class="muted" style="font-weight:500">· gilt für alle</small></span>
           <div class="chips">${AISLES.map((a) => `
             <button type="button" class="chip aisle-chip" data-sheet-action="set" data-aisle="${esc(a.id)}" aria-pressed="${a.id === current}">${esc(a.label)}</button>`).join('')}</div>
           </div>`,
         submitLabel: 'Speichern',
+        footer: '<button type="button" class="btn btn-danger btn-block" data-sheet-action="remove">Artikel löschen</button>',
         onSubmit(data) {
           const qty = String(data.get('qty') || '').trim().slice(0, 30);
           const note = String(data.get('note') || '').trim().slice(0, 120);
@@ -507,9 +518,12 @@ export default {
             if (qty) i.qty = qty;
             else delete i.qty;
             i.note = note;
+            if (data.get('star')) i.star = true;
+            else delete i.star;
           });
         },
         actions: {
+          remove() { closeSheet(); removeItem(entry.id); },
           set(btn) {
             const id = termKey(entry.name);
             update((s) => {
@@ -548,22 +562,7 @@ export default {
         if (t) t.snooze = Date.now() + Math.max(7 * DAY, due?.every || 0);
       });
     },
-    star(el) {
-      update((s) => {
-        const i = s.shopping.find((x) => x.id === el.dataset.id);
-        if (!i) return;
-        if (i.star) delete i.star;
-        else i.star = true;
-      });
-    },
-    remove(el) {
-      let removed = [];
-      update((s) => {
-        removed = s.shopping.map((x, i) => [i, x]).filter(([, x]) => x.id === el.dataset.id);
-        s.shopping = s.shopping.filter((x) => x.id !== el.dataset.id);
-      });
-      undoRemove(`«${removed[0]?.[1].name || 'Artikel'}» gelöscht`, update, (d) => d.shopping, removed);
-    },
+    remove(el) { removeItem(el.dataset.id); },
     clearDone() {
       let removed = [];
       update((s) => {
