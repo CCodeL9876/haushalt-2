@@ -17,6 +17,7 @@ import { currentMember } from '../login.js';
 const isPayment = (e) => e.kind === 'transfer';
 const byDateDesc = (a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0);
 const name = (id) => memberById(id)?.name || '–';
+const plain = (cents) => new Intl.NumberFormat('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100); // Betrag ohne Währung, für Kleingedrucktes
 const others = (id) => state.members.filter((m) => m.id !== id);
 
 // Bei zwei Personen: wer schuldet aktuell wem (debtor → creditor) und wie viel. Bei 0 die erste Person als „Gläubiger“.
@@ -29,11 +30,12 @@ function pair() {
 // Wirkung eines Eintrags auf die Schuld debtor → creditor (+ = Schuld steigt, − = sinkt)
 const effect = (e, p) => balances([p.creditor, p.debtor], [e]).get(p.creditor.id);
 
-function shareLabel(e) {
+// Anteil in Worten; verdeckt (withAmount false) ohne den Betrag der ganzen Rechnung
+function shareLabel(e, withAmount) {
   if (isPayment(e)) return '';
   const split = e.splitIds || [];
   if (split.length === 1 && split[0] !== e.payerId) return `ganz für ${name(split[0])}`;
-  if (split.includes(e.payerId) && split.length > 1) return `${split.length === 2 ? 'Hälfte' : `1/${split.length}`} von ${money(e.amount)}`;
+  if (split.includes(e.payerId) && split.length > 1) return `${split.length === 2 ? 'Hälfte' : `1/${split.length}`}${withAmount ? ` von ${plain(e.amount)}` : ''}`;
   return '';
 }
 
@@ -236,30 +238,30 @@ function entryRow(e, p, after) {
   const pay = isPayment(e);
   const kind = pay ? 'Rückzahlung' : 'Rechnung';
   const title = e.note || (e.title === 'Ausgleich' ? '' : e.title) || kind;
+  // Wer bezahlt hat, zeigt das Profilbild; die Zahlungsart einer Rechnung steht im Fenster beim Antippen
   const meta = [
-    title === kind ? '' : kind, // ohne Notiz steht die Art schon als Titel da
     e.date ? fmtDayMonth(parseKey(e.date)) : '',
-    pay ? `${name(e.payerId)} → ${name(e.splitIds?.[0])}` : `${name(e.payerId)} bezahlt`,
-    shareLabel(e),
-    e.method,
-  ].filter(Boolean).map((x) => (totalShown ? x : x.replace(/ von .*$/, ''))).join(' · '); // verdeckt: «Hälfte von CHF …» → «Hälfte»
+    pay && title !== kind ? kind : '', // ohne Notiz steht die Art schon als Titel da
+    pay && state.members.length > 2 ? `an ${name(e.splitIds?.[0])}` : '',
+    pay && title === kind ? e.method : '',
+    shareLabel(e, totalShown),
+  ].filter(Boolean).join(' · ');
   let right = `<span class="list-value">${total(e.amount)}</span>`;
   if (p) {
-    // Betrag, um den sich die Schuld verändert (Rückzahlung: der Betrag, Rechnung: der Anteil der anderen),
-    // darunter in Worten, wer danach wem schuldet – unabhängig davon, wer gerade Schulden hat
+    // Betrag, um den sich die Schuld verändert (Rückzahlung: der Betrag, Rechnung: der Anteil der anderen), darunter
+    // der Stand danach. Wer schuldet, steht oben auf der Karte – nur wenn es damals umgekehrt war, steht der Name da
     const d = Math.abs(effect(e, p));
-    const [a, b] = [p.creditor, p.debtor];
-    const owes = after > 0 ? b.name : a.name;
+    const stand = totalShown ? plain(Math.abs(after)) : '*****';
     right = `<span class="ledger-value">
       <span class="${pay ? 'ledger-pay' : ''}">${total(d)}</span>
-      <small class="muted">${after === 0 ? 'quitt' : `${esc(owes)} schuldet ${total(Math.abs(after))}`}</small>
+      <small class="muted">${after === 0 ? 'quitt' : after > 0 ? `Stand ${stand}` : `${esc(p.creditor.name)} schuldet ${stand}`}</small>
     </span>`;
   }
   return `
     <li>
-      <span class="ledger-kind ${pay ? 'is-payment' : 'is-bill'}" aria-hidden="true">${icon(pay ? 'arrow' : 'receipt', 'icon-sm')}</span>
-      <button type="button" class="list-main" data-action="edit" data-id="${esc(e.id)}" aria-label="${pay ? 'Rückzahlung' : 'Rechnung'} ${esc(title)} bearbeiten">
-        ${esc(title)}<small>${esc(meta)}</small>
+      ${avatar(memberById(e.payerId))}
+      <button type="button" class="list-main" data-action="edit" data-id="${esc(e.id)}" aria-label="${kind} ${esc(title)}, ${esc(name(e.payerId))} hat bezahlt, bearbeiten">
+        <span class="ledger-title">${esc(title)}</span><small>${esc(meta)}</small>
       </button>
       ${right}
     </li>`;

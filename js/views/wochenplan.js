@@ -314,18 +314,13 @@ export default {
       ${weekOffset ? `<p style="text-align:center;margin:-4px 0 10px"><button type="button" class="btn btn-ghost btn-sm" data-action="week" data-step="0">Zu dieser Woche</button></p>` : ''}
       ${days.map((d) => {
         const key = dateKey(d);
-        // Standard ist nur das Abendessen; Mittag erscheint erst, wenn eines eingetragen ist („+ Mittag“)
+        // Standard ist nur das Abendessen; Mittag erscheint erst, wenn eines eingetragen ist („+ Mittag“).
+        // Ein Tag = eine Zeile, damit die ganze Woche auf den Bildschirm passt; „Mittag“/„Abend“ steht nur, wenn beide da sind
         const hasMittag = Boolean(state.plan[key]?.mittag);
         const shown = SLOTS.filter((s) => s.id === 'abend' || hasMittag);
         return `
           <section class="card day ${key === today ? 'is-today' : ''} ${key < today ? 'is-past' : ''}" ${key === today ? 'data-scroll-here' : ''}>
-            <div class="day-head">
-              <strong>${fmtWeekday(d)}${key === today ? ' <span class="today-pill">Heute</span>' : ''}</strong>
-              <span class="day-meta">
-                ${hasMittag ? '' : `<button type="button" class="add-mittag" data-action="edit" data-day="${key}" data-slot="mittag" aria-label="Mittagessen für ${fmtWeekday(d)} hinzufügen">${icon('plus', 'icon-xs')} Mittag</button>`}
-                <span class="muted small">${fmtDayMonth(d)}</span>
-              </span>
-            </div>
+            <strong class="day-date"><span aria-hidden="true">${d.getDate()}<small>${fmtWeekday(d).slice(0, 2)}</small></span><span class="visually-hidden">${fmtWeekday(d)}, ${fmtDayMonth(d)}${key === today ? ', heute' : ''}</span></strong>
             <div class="slots">
               ${shown.map((s) => {
                 const meal = state.plan[key]?.[s.id];
@@ -333,14 +328,15 @@ export default {
                 const url = recipeLink(meal);
                 return `<div class="slot-wrap">
                   <button type="button" class="slot slot-${s.id} ${meal ? '' : 'is-empty'} ${meal?.away && !othersOf(meal).length ? 'is-away' : ''} ${url ? 'has-recipe' : ''}" data-action="edit" data-day="${key}" data-slot="${esc(s.id)}">
-                    <span class="slot-label">${s.label}</span>
-                    ${meal && othersOf(meal).length ? slotPeople(meal) : `<span class="slot-title">${meal ? esc(mealTitle(meal)) : 'Noch nichts geplant'}</span>
-                    ${meal ? (meal.away ? icon(awayIcon(meal.title), 'icon-sm') : '') : icon('plus', 'icon-sm')}`}
+                    ${hasMittag ? `<span class="slot-label">${s.label}</span>` : meal ? `<span class="visually-hidden">${s.label}: </span>` : ''}
+                    ${meal && othersOf(meal).length ? slotPeople(meal) : `<span class="slot-title">${meal ? esc(mealTitle(meal)) : hasMittag ? 'Planen' : 'Abend planen'}</span>
+                    ${meal?.away ? icon(awayIcon(meal.title), 'icon-sm') : ''}`}
                   </button>
                   ${url ? `<a class="slot-recipe" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Rezept öffnen: ${esc(mealTitle(meal))}" title="Rezept öffnen">${icon('link', 'icon-sm')}</a>` : ''}
                 </div>`;
               }).join('')}
             </div>
+            ${hasMittag ? '' : `<button type="button" class="add-mittag" data-action="edit" data-day="${key}" data-slot="mittag" aria-label="Mittagessen für ${fmtWeekday(d)} hinzufügen">${icon('plus', 'icon-xs')} Mittag</button>`}
           </section>`;
       }).join('')}
       ${rollDays().length && !weekEmpty ? `<button type="button" class="btn btn-block week-dice" data-action="rollWeek">${icon('dice', 'icon-sm')} ${weekDays().some((k) => rerollable(state.plan[k]?.abend)) ? 'Nochmals würfeln' : 'Freie Abende auswürfeln'}</button>` : ''}
